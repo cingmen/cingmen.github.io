@@ -876,6 +876,34 @@
             text-transform: uppercase;
         }
 
+        .cert--soon {
+            opacity: .6;
+            cursor: default;
+        }
+
+        .cert--soon .cert__abbr {
+            color: var(--dim);
+            transition: color .3s;
+        }
+
+        .cert--soon:hover {
+            border-color: rgba(240, 240, 240, .32);
+            background: rgba(255, 255, 255, .035);
+        }
+
+        .cert--soon:hover .cert__abbr {
+            color: #b0b0b0;
+        }
+
+        .cert__soon {
+            font-family: var(--mono);
+            font-size: .64rem;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--dim);
+            margin-top: 2px;
+        }
+
         /* ============ case studies ============ */
         .work {
             border-top: 1px solid var(--line);
@@ -1110,27 +1138,54 @@
 
         .contact__grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
             gap: clamp(32px, 5vw, 72px);
-            align-items: start;
+            align-items: center;
         }
 
         .contact__title {
             font-family: var(--head);
             font-weight: 800;
-            font-size: clamp(2.1rem, 4.8vw, 4.4rem);
+            font-size: clamp(2.1rem, 4.8vw, 4.5rem);
             line-height: .96;
             text-transform: uppercase;
             letter-spacing: -.03em;
             margin-bottom: clamp(18px, 2.4vw, 26px);
         }
 
+        .contact__title .outline {
+            color: transparent;
+            -webkit-text-stroke: 1.5px var(--accent);
+        }
+
         .contact__lead {
             color: var(--dim);
-            font-size: .95rem;
+            font-size: .96rem;
             line-height: 1.65;
-            max-width: 40ch;
-            margin-bottom: clamp(24px, 3vw, 36px);
+            max-width: 42ch;
+            margin-bottom: 22px;
+        }
+
+        .contact__scope {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            padding: 12px 0;
+            margin: 0 0 clamp(24px, 3vw, 34px);
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            font-family: var(--mono);
+            font-size: .7rem;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--dim);
+        }
+
+        .contact__scope li:not(:last-child)::after {
+            content: "/";
+            margin-left: 18px;
+            color: rgba(240, 240, 240, .28);
         }
 
         .btn-magnet {
@@ -1146,6 +1201,7 @@
             background: var(--accent);
             color: #0a0a0a;
             padding: 16px 28px;
+            cursor: pointer;
             will-change: transform;
             transition: box-shadow .3s, transform .3s ease-out;
         }
@@ -1159,13 +1215,47 @@
         }
 
         .contact__panel {
+            position: relative;
             border: 1px solid var(--line);
-            background: #0d0d0d;
+            background: linear-gradient(160deg, rgba(204, 255, 0, .055), #0c0c0c 44%);
+        }
+
+        .contact__panel::before {
+            content: "";
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            width: 28%;
+            height: 3px;
+            background: var(--accent);
+        }
+
+        .contact__panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 12px clamp(18px, 2.2vw, 24px);
+            border-bottom: 1px solid var(--line);
+            font-family: var(--mono);
+            font-size: .68rem;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--dim);
+        }
+
+        .contact__status {
+            color: var(--accent);
         }
 
         .contact__block {
             padding: clamp(18px, 2.2vw, 24px);
             border-bottom: 1px solid var(--line);
+            transition: background .3s;
+        }
+
+        .contact__block:hover {
+            background: rgba(255, 255, 255, .018);
         }
 
         .contact__block:last-child {
@@ -1173,6 +1263,9 @@
         }
 
         .contact__k {
+            display: flex;
+            align-items: center;
+            gap: 10px;
             font-family: var(--mono);
             font-size: .68rem;
             letter-spacing: .2em;
@@ -1181,7 +1274,7 @@
             margin-bottom: 10px;
         }
 
-        .contact__k--acc {
+        .contact__k .k-idx {
             color: var(--accent);
         }
 
@@ -1195,10 +1288,10 @@
 
         .contact__mail {
             font-family: var(--mono);
-            font-size: .95rem;
+            font-size: clamp(.92rem, 1.2vw, 1.04rem);
             color: var(--fg);
-            letter-spacing: .04em;
-            transition: color .3s;
+            letter-spacing: .03em;
+            transition: color .25s;
             word-break: break-word;
         }
 
@@ -1213,17 +1306,25 @@
             text-transform: uppercase;
             color: var(--dim);
             border: 1px solid var(--line);
-            padding: 8px 12px;
+            padding: 8px 13px;
             min-height: 36px;
             flex-shrink: 0;
             cursor: pointer;
-            transition: color .3s, border-color .3s;
+            transition: color .25s, border-color .25s, background .25s;
         }
 
         .contact__copy:hover,
         .contact__copy:focus-visible {
             color: var(--accent);
             border-color: var(--accent);
+            background: rgba(204, 255, 0, .08);
+        }
+
+        .contact__copy.is-copied {
+            color: #0a0a0a;
+            background: var(--accent);
+            border-color: var(--accent);
+            font-weight: 700;
         }
 
         .pgp__fp {
@@ -1231,10 +1332,11 @@
             flex-direction: column;
             gap: 3px;
             font-family: var(--mono);
-            font-size: clamp(.72rem, 1.05vw, .84rem);
+            font-variant-numeric: tabular-nums;
+            font-size: clamp(.74rem, 1.08vw, .86rem);
             font-weight: 700;
-            line-height: 1.5;
-            letter-spacing: .08em;
+            line-height: 1.55;
+            letter-spacing: .09em;
             color: var(--accent);
         }
 
@@ -1243,7 +1345,7 @@
             font-size: .72rem;
             line-height: 1.6;
             color: var(--dim);
-            margin-top: 12px;
+            margin-top: 10px;
         }
 
         .contact__meta {
@@ -1293,6 +1395,38 @@
             border-color: var(--accent);
         }
 
+        .contact__socials {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            border-top: 1px solid var(--line);
+        }
+
+        .contact__socials a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 12px 10px;
+            font-family: var(--mono);
+            font-size: .68rem;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--dim);
+            text-align: center;
+            border-right: 1px solid var(--line);
+            transition: color .25s, background .25s;
+        }
+
+        .contact__socials a:last-child {
+            border-right: 0;
+        }
+
+        .contact__socials a:hover,
+        .contact__socials a:focus-visible {
+            color: var(--accent);
+            background: rgba(204, 255, 0, .06);
+        }
+
         /* ============ footer ============ */
         .footer {
             border-top: 1px solid var(--line);
@@ -1323,6 +1457,13 @@
         }
 
         /* ============ responsive ============ */
+        @media (max-width: 920px) {
+            .contact__grid {
+                grid-template-columns: 1fr;
+                align-items: start;
+            }
+        }
+
         @media (max-width: 860px) {
             .hero__foot {
                 flex-direction: column;
@@ -1397,13 +1538,27 @@
                 display: none;
             }
 
-            .contact__grid {
-                grid-template-columns: 1fr;
+            .contact__title .outline {
+                -webkit-text-stroke-width: 1.2px;
             }
 
             .contact__copy {
                 min-height: 44px;
                 padding: 10px 14px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .contact__socials {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .contact__socials a:nth-child(2n) {
+                border-right: 0;
+            }
+
+            .contact__socials a:nth-child(-n+2) {
+                border-bottom: 1px solid var(--line);
             }
         }
 
@@ -1663,14 +1818,14 @@
             </div>
             <p class="certs__label reveal">// Certifications — tracked milestones</p>
             <div class="cert-grid reveal">
-                <div class="cert"><span class="cert__abbr">OSCP</span><span class="cert__name">Offensive Security
-                        Certified Professional</span></div>
-                <div class="cert"><span class="cert__abbr">eJPT</span><span class="cert__name">eLearnSecurity Junior
-                        Penetration Tester</span></div>
-                <div class="cert"><span class="cert__abbr">BTL1</span><span class="cert__name">Blue Team Level 1
-                        Analyst</span></div>
-                <div class="cert"><span class="cert__abbr">CEH</span><span class="cert__name">Certified Ethical Hacker
-                        — in progress</span></div>
+                <div class="cert cert--soon"><span class="cert__abbr">OSCP</span><span class="cert__name">Offensive
+                        Security Certified Professional</span><span class="cert__soon">- soon</span></div>
+                <div class="cert cert--soon"><span class="cert__abbr">eJPT</span><span class="cert__name">eLearnSecurity
+                        Junior Penetration Tester</span><span class="cert__soon">- soon</span></div>
+                <div class="cert cert--soon"><span class="cert__abbr">BTL1</span><span class="cert__name">Blue Team
+                        Level 1 Analyst</span><span class="cert__soon">- soon</span></div>
+                <div class="cert cert--soon"><span class="cert__abbr">CEH</span><span class="cert__name">Certified
+                        Ethical Hacker</span><span class="cert__soon">- soon</span></div>
             </div>
         </section>
 
@@ -1805,16 +1960,26 @@
             <p class="section__label reveal">07 / Contact</p>
             <div class="contact__grid">
                 <div class="contact__intro reveal">
-                    <h2 class="contact__title">Initiate<br>secure contact</h2>
-                    <p class="contact__lead">Available for penetration testing engagements, red/purple team exercises,
-                        security research, and advisory disclosures. Use OpenPGP when sharing sensitive material.</p>
+                    <h2 class="contact__title">Initiate<br><span class="outline">secure contact</span></h2>
+                    <p class="contact__lead">Available for security assessments, adversary emulation, research
+                        collaborations, and coordinated vulnerability disclosures. Encrypt sensitive material with the
+                        OpenPGP key on the right.</p>
+                    <ul class="contact__scope" aria-label="Engagement scope">
+                        <li>Pentesting</li>
+                        <li>Red / Purple Team</li>
+                        <li>Advisory</li>
+                    </ul>
                     <a class="btn-magnet" id="magnetBtn" href="mailto:joesavat@gmail.com?subject=Encrypted%20Channel">
                         Open Encrypted Channel <span class="arrow" aria-hidden="true">→</span>
                     </a>
                 </div>
                 <div class="contact__panel reveal">
+                    <div class="contact__panel-head">
+                        <span>// CHANNEL.SPEC</span>
+                        <span class="contact__status">[ PGP READY ]</span>
+                    </div>
                     <div class="contact__block">
-                        <p class="contact__k">Direct Email</p>
+                        <p class="contact__k"><span class="k-idx">/ 01</span><span>Direct Email</span></p>
                         <div class="contact__line">
                             <a class="contact__mail" href="mailto:joesavat@gmail.com">joesavat@gmail.com</a>
                             <button class="contact__copy" type="button" id="copyEmailBtn" data-email="joesavat@gmail.com"
@@ -1822,7 +1987,7 @@
                         </div>
                     </div>
                     <div class="contact__block">
-                        <p class="contact__k contact__k--acc">PGP Fingerprint</p>
+                        <p class="contact__k"><span class="k-idx">/ 02</span><span>OpenPGP Fingerprint</span></p>
                         <div class="contact__line">
                             <span class="pgp__fp">
                                 <span>C0AF 2A9B 2CFA BC60 25D4</span>
@@ -1836,8 +2001,14 @@
                     </div>
                     <ul class="contact__meta">
                         <li><span>Key ID</span><code>0xC8FBE0D5211DA1E9</code></li>
-                        <li><span>Disclosure Policy</span><a href="/.well-known/security.txt">security.txt (RFC 9116)</a></li>
+                        <li><span>Disclosure</span><a href="/.well-known/security.txt">security.txt (RFC 9116)</a></li>
                     </ul>
+                    <nav class="contact__socials" aria-label="Verification profiles">
+                        <a href="https://github.com/cingmen" target="_blank" rel="noopener noreferrer me">GitHub</a>
+                        <a href="https://linkedin.com/in/joesavatdonovan" target="_blank" rel="noopener noreferrer me">LinkedIn</a>
+                        <a href="https://x.com/cingmen" target="_blank" rel="noopener noreferrer me">X</a>
+                        <a href="https://profile.hackthebox.com/profile/01a11023-b9d5-7329-beb7-510274d56bdd" target="_blank" rel="noopener noreferrer me">HTB</a>
+                    </nav>
                 </div>
             </div>
         </section>
@@ -2101,7 +2272,11 @@
                     var email = copyEmailBtn.getAttribute('data-email') || 'joesavat@gmail.com';
                     navigator.clipboard.writeText(email).then(function () {
                         copyEmailBtn.textContent = '[ COPIED ]';
-                        setTimeout(function () { copyEmailBtn.textContent = '[ COPY ]'; }, 1800);
+                        copyEmailBtn.classList.add('is-copied');
+                        setTimeout(function () {
+                            copyEmailBtn.textContent = '[ COPY ]';
+                            copyEmailBtn.classList.remove('is-copied');
+                        }, 1800);
                     }).catch(function () {
                         copyEmailBtn.textContent = '[ FAILED ]';
                         setTimeout(function () { copyEmailBtn.textContent = '[ COPY ]'; }, 1800);
@@ -2116,7 +2291,11 @@
                     var key = copyPgpBtn.getAttribute('data-key') || 'C0AF2A9B2CFABC6025D4DD85C8FBE0D5211DA1E9';
                     navigator.clipboard.writeText(key).then(function () {
                         copyPgpBtn.textContent = '[ COPIED ]';
-                        setTimeout(function () { copyPgpBtn.textContent = '[ COPY ]'; }, 1800);
+                        copyPgpBtn.classList.add('is-copied');
+                        setTimeout(function () {
+                            copyPgpBtn.textContent = '[ COPY ]';
+                            copyPgpBtn.classList.remove('is-copied');
+                        }, 1800);
                     }).catch(function () {
                         copyPgpBtn.textContent = '[ FAILED ]';
                         setTimeout(function () { copyPgpBtn.textContent = '[ COPY ]'; }, 1800);
