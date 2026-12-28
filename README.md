@@ -33,6 +33,7 @@
 - 🎣 [**PhishQuest**](https://cingmen.github.io/phisquest/) — Indonesian anti-phishing training game with 40 email, SMS & WhatsApp scenarios plus CLI mode.
 - 🗡️ [**Scamurai**](https://cingmen.github.io/scamurai/) — Indonesian anti-scam simulation dojo with 8 interactive scenarios, scammer-side debriefs, ScamDEX, 40-question exam & certificate (offline-first PWA).
 - ⚔️ [**BlackGate Perimeter Breach**](https://cingmen.github.io/projects/blackgate-perimeter-breach.html) — Case study on external perimeter breach & multi-stage pivot in a segmented enterprise network.
+- 🔬 [**ELF Triage & YARA Validator**](https://cingmen.github.io/projects/elf-triage-yara-validator.html) — Zero-dependency Python 3 DFIR kit for benign ELF64 entropy triage, Libpcap TLV decoding, and 0/500 FP YARA validation on `/usr/bin`.
 - 📂 **More Research & Write-ups:** [Operation Nightshade](https://cingmen.github.io/projects/operation-nightshade-ad-red-team.html) (AD Red Team) · [IoT Botnet Telemetry Study](https://cingmen.github.io/projects/iot-botnet-telemetry-study.html) (Malware Research) · [HTB — Lame Write-up](https://cingmen.github.io/writeups/htb-lame-samba-usermap-script.html) (`CVE-2007-2447`)
 
 ---

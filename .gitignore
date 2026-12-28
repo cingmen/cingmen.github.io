@@ -27,3 +27,4 @@ package-lock.json
 .cloud-attachments/
 screenshots/
 *.pftrace
+practice-labs/

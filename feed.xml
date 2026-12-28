@@ -7,6 +7,14 @@
     <language>en</language>
     <atom:link href="https://cingmen.github.io/feed.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>ELF Triage &amp; YARA Validator — Zero-Dependency DFIR Kit</title>
+      <link>https://cingmen.github.io/projects/elf-triage-yara-validator.html</link>
+      <guid isPermaLink="true">https://cingmen.github.io/projects/elf-triage-yara-validator.html</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Zero-dependency Python 3 DFIR toolkit for benign ELF64 triage, Shannon entropy packing checks, Libpcap TLV decoding, and 0/500 false-positive YARA validation on /usr/bin.</description>
+      <category>DFIR</category>
+    </item>
+    <item>
       <title>HTB — Lame: Samba usermap_script to root</title>
       <link>https://cingmen.github.io/writeups/htb-lame-samba-usermap-script.html</link>
       <guid isPermaLink="true">https://cingmen.github.io/writeups/htb-lame-samba-usermap-script.html</guid>

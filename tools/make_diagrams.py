@@ -219,4 +219,84 @@ b += box(120, 340, 400, 78, 'reviewer@lab:~$\n$ nc -lvnp 4444 → uid=0(root)', 
 b += htext(24, 476, 'because SMB runs as SYSTEM, the write lands a root shell — no privesc hop required', color=DIM, fs=11)
 save('writeup-1', b + close())
 
+
+def box_hi(x, y, w, h, label, accent=False, fs=12):
+    stroke = ACCENT if accent else LINE
+    fill = '#151a04' if accent else BG
+    txt = ACCENT if accent else FG
+    sw = 2 if accent else 1
+    out = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" '
+           f'fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>\n')
+    lines = label.split('\n')
+    lh = h / (len(lines) + 1)
+    for i, ln in enumerate(lines):
+        yy = y + lh * (i + 1) + fs * 0.35
+        out += (f'<text x="{x + w / 2}" y="{yy:g}" text-anchor="middle" '
+                f'fill="{txt}" font-size="{fs}" letter-spacing="0.8">{ln}</text>\n')
+    return out
+
+
+# ---- 08 / project-4: zero-dependency triage & validation pipeline ----
+b = common('FIG.01 // ZERO-DEPENDENCY DFIR PIPELINE — ELF_TRIAGE_KIT.PY')
+b += DEFS
+stages = [
+    ('01 // TRIAGE\nELF64 HEADER &amp;\nSECTION PARSER', 40, False),
+    ('02 // ENTROPY\nSHANNON SCORE &amp;\nPACKING DETECTOR', 256, True),
+    ('03 // PCAP / TLV\nETHER / IPv4 / TCP\nSTREAM DECODER', 472, False),
+    ('04 // VALIDATE\nYARA HARNESS\n0% FP GATE', 688, True),
+]
+for label, x, acc in stages:
+    b += box_hi(x, 148, 174, 118, label, accent=acc, fs=12)
+b += arrow(216, 207, 252, 207)
+b += arrow(432, 207, 468, 207, accent=True)
+b += arrow(648, 207, 684, 207)
+# lower artifact feed boxes
+b += box_hi(40, 326, 250, 74, 'SYNTHETIC ELF64 CORPUS\n6 fixtures (x86_64 / ARM64 / MIPS)', fs=11)
+b += box_hi(326, 326, 250, 74, 'LOOPBACK LIBPCAP TRACE\n4 benign &gt;BH TLV frames', fs=11)
+b += box_hi(612, 326, 250, 74, 'BENIGN SYSTEM CORPUS\n/usr/bin (n=500) checked', accent=True, fs=11)
+b += arrow(127, 322, 127, 270)
+b += arrow(451, 322, 559, 270)
+b += arrow(737, 322, 775, 270, accent=True)
+b += htext(24, 476, 'pure Python 3 stdlib — offline/air-gapped ready, deterministic fixtures, zero external deps', color=DIM, fs=11)
+save('elftriage-1', b + close())
+
+# ---- 09 / project-4: measured Shannon entropy bar chart ----
+b = common('FIG.02 // MEASURED SHANNON ENTROPY — NORMAL VS PACKED (n=6)')
+samples = [
+    ('sensor\nx86_64', 4.2026, False),
+    ('gateway\narm64', 4.2166, False),
+    ('router\nmips64', 4.1625, False),
+    ('sensor\npacked-a', 7.5314, True),
+    ('gateway\npacked-b', 7.5881, True),
+    ('router\npacked-c', 7.6386, True),
+]
+baseline = 408
+plot_h = 280  # represents 0.0 to 8.0 bits/byte
+thresh_y = baseline - (7.20 / 8.0) * plot_h
+# y-axis grid ticks
+for tick in (0, 2, 4, 6, 8):
+    ty = baseline - (tick / 8.0) * plot_h
+    b += f'<line x1="72" y1="{ty:.1f}" x2="852" y2="{ty:.1f}" stroke="{GRID}" stroke-width="1"/>'
+    b += htext(60, ty + 4, f'{tick}.0', color=DIM, fs=11, anchor='end', ls=0)
+# packing threshold dashed line at 7.20
+b += f'<line x1="72" y1="{thresh_y:.1f}" x2="852" y2="{thresh_y:.1f}" stroke="{ACCENT}" stroke-width="1.5" stroke-dasharray="6 5"/>'
+b += htext(850, thresh_y - 8, 'threshold 7.20 bits/B', color=ACCENT, fs=11, anchor='end', ls=0.6)
+
+bx = 96
+for label, ent, packed in samples:
+    bh = (ent / 8.0) * plot_h
+    top = baseline - bh
+    fill = ACCENT if packed else '#303030'
+    stroke = ACCENT if packed else DIM
+    b += f'<rect x="{bx}" y="{top:.1f}" width="78" height="{bh:.1f}" fill="{fill}" opacity="0.88" stroke="{stroke}" stroke-width="1"/>'
+    b += htext(bx + 39, top - 10, f'{ent:.4f}', color=ACCENT if packed else FG, fs=12, anchor='middle', ls=0.4)
+    l1, l2 = label.split('\n')
+    b += htext(bx + 39, baseline + 20, l1, color=DIM, fs=11, anchor='middle', ls=0.4)
+    b += htext(bx + 39, baseline + 36, l2, color=ACCENT if packed else DIM, fs=10, anchor='middle', ls=0.4)
+    bx += 126
+
+b += f'<line x1="72" y1="{baseline}" x2="852" y2="{baseline}" stroke="{LINE}" stroke-width="1.5"/>'
+b += htext(24, 476, 'avg normal 4.1939 vs avg packed 7.5860 bits/B  |  YARA: 6/6 TP · 0/500 FP on /usr/bin (271.4 files/s)', color=DIM, fs=11)
+save('elftriage-2', b + close())
+
 print('all diagrams generated')

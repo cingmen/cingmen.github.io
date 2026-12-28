@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 506" width="900" height="506" font-family="'Space Mono','Andale Mono',monospace">
+<rect width="900" height="506" fill="#0f0f0f"/>
+<line x1="56" y1="0" x2="56" y2="506" stroke="#161616" stroke-width="1"/><line x1="112" y1="0" x2="112" y2="506" stroke="#161616" stroke-width="1"/><line x1="168" y1="0" x2="168" y2="506" stroke="#161616" stroke-width="1"/><line x1="224" y1="0" x2="224" y2="506" stroke="#161616" stroke-width="1"/><line x1="280" y1="0" x2="280" y2="506" stroke="#161616" stroke-width="1"/><line x1="336" y1="0" x2="336" y2="506" stroke="#161616" stroke-width="1"/><line x1="392" y1="0" x2="392" y2="506" stroke="#161616" stroke-width="1"/><line x1="448" y1="0" x2="448" y2="506" stroke="#161616" stroke-width="1"/><line x1="504" y1="0" x2="504" y2="506" stroke="#161616" stroke-width="1"/><line x1="560" y1="0" x2="560" y2="506" stroke="#161616" stroke-width="1"/><line x1="616" y1="0" x2="616" y2="506" stroke="#161616" stroke-width="1"/><line x1="672" y1="0" x2="672" y2="506" stroke="#161616" stroke-width="1"/><line x1="728" y1="0" x2="728" y2="506" stroke="#161616" stroke-width="1"/><line x1="784" y1="0" x2="784" y2="506" stroke="#161616" stroke-width="1"/><line x1="840" y1="0" x2="840" y2="506" stroke="#161616" stroke-width="1"/><line x1="896" y1="0" x2="896" y2="506" stroke="#161616" stroke-width="1"/><line x1="0" y1="56" x2="900" y2="56" stroke="#161616" stroke-width="1"/><line x1="0" y1="112" x2="900" y2="112" stroke="#161616" stroke-width="1"/><line x1="0" y1="168" x2="900" y2="168" stroke="#161616" stroke-width="1"/><line x1="0" y1="224" x2="900" y2="224" stroke="#161616" stroke-width="1"/><line x1="0" y1="280" x2="900" y2="280" stroke="#161616" stroke-width="1"/><line x1="0" y1="336" x2="900" y2="336" stroke="#161616" stroke-width="1"/><line x1="0" y1="392" x2="900" y2="392" stroke="#161616" stroke-width="1"/><line x1="0" y1="448" x2="900" y2="448" stroke="#161616" stroke-width="1"/><line x1="0" y1="504" x2="900" y2="504" stroke="#161616" stroke-width="1"/>
+<rect x="0" y="0" width="198" height="4" fill="#ccff00"/>
+<rect x="0" y="0" width="4" height="126" fill="#ccff00"/>
+<text x="24" y="34" fill="#ccff00" font-size="12" letter-spacing="2">FIG.01 // ZERO-DEPENDENCY DFIR PIPELINE — ELF_TRIAGE_KIT.PY</text><defs><marker id="ahD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8f8f8f"/></marker><marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ccff00"/></marker></defs><rect x="40" y="148" width="174" height="118" rx="10" fill="#0f0f0f" stroke="#2a2a2a" stroke-width="1"/>
+<text x="127.0" y="181.7" text-anchor="middle" fill="#f0f0f0" font-size="12" letter-spacing="0.8">01 // TRIAGE</text>
+<text x="127.0" y="211.2" text-anchor="middle" fill="#f0f0f0" font-size="12" letter-spacing="0.8">ELF64 HEADER &amp;</text>
+<text x="127.0" y="240.7" text-anchor="middle" fill="#f0f0f0" font-size="12" letter-spacing="0.8">SECTION PARSER</text>
+<rect x="256" y="148" width="174" height="118" rx="10" fill="#151a04" stroke="#ccff00" stroke-width="2"/>
+<text x="343.0" y="181.7" text-anchor="middle" fill="#ccff00" font-size="12" letter-spacing="0.8">02 // ENTROPY</text>
+<text x="343.0" y="211.2" text-anchor="middle" fill="#ccff00" font-size="12" letter-spacing="0.8">SHANNON SCORE &amp;</text>
+<text x="343.0" y="240.7" text-anchor="middle" fill="#ccff00" font-size="12" letter-spacing="0.8">PACKING DETECTOR</text>
+<rect x="472" y="148" width="174" height="118" rx="10" fill="#0f0f0f" stroke="#2a2a2a" stroke-width="1"/>
+<text x="559.0" y="181.7" text-anchor="middle" fill="#f0f0f0" font-size="12" letter-spacing="0.8">03 // PCAP / TLV</text>
+<text x="559.0" y="211.2" text-anchor="middle" fill="#f0f0f0" font-size="12" letter-spacing="0.8">ETHER / IPv4 / TCP</text>
+<text x="559.0" y="240.7" text-anchor="middle" fill="#f0f0f0" font-size="12" letter-spacing="0.8">STREAM DECODER</text>
+<rect x="688" y="148" width="174" height="118" rx="10" fill="#151a04" stroke="#ccff00" stroke-width="2"/>
+<text x="775.0" y="181.7" text-anchor="middle" fill="#ccff00" font-size="12" letter-spacing="0.8">04 // VALIDATE</text>
+<text x="775.0" y="211.2" text-anchor="middle" fill="#ccff00" font-size="12" letter-spacing="0.8">YARA HARNESS</text>
+<text x="775.0" y="240.7" text-anchor="middle" fill="#ccff00" font-size="12" letter-spacing="0.8">0% FP GATE</text>
+<line x1="216" y1="207" x2="252" y2="207" stroke="#8f8f8f" stroke-width="1.5" marker-end="url(#ahD)"/><line x1="432" y1="207" x2="468" y2="207" stroke="#ccff00" stroke-width="1.5" marker-end="url(#ahA)"/><line x1="648" y1="207" x2="684" y2="207" stroke="#8f8f8f" stroke-width="1.5" marker-end="url(#ahD)"/><rect x="40" y="326" width="250" height="74" rx="10" fill="#0f0f0f" stroke="#2a2a2a" stroke-width="1"/>
+<text x="165.0" y="354.517" text-anchor="middle" fill="#f0f0f0" font-size="11" letter-spacing="0.8">SYNTHETIC ELF64 CORPUS</text>
+<text x="165.0" y="379.183" text-anchor="middle" fill="#f0f0f0" font-size="11" letter-spacing="0.8">6 fixtures (x86_64 / ARM64 / MIPS)</text>
+<rect x="326" y="326" width="250" height="74" rx="10" fill="#0f0f0f" stroke="#2a2a2a" stroke-width="1"/>
+<text x="451.0" y="354.517" text-anchor="middle" fill="#f0f0f0" font-size="11" letter-spacing="0.8">LOOPBACK LIBPCAP TRACE</text>
+<text x="451.0" y="379.183" text-anchor="middle" fill="#f0f0f0" font-size="11" letter-spacing="0.8">4 benign &gt;BH TLV frames</text>
+<rect x="612" y="326" width="250" height="74" rx="10" fill="#151a04" stroke="#ccff00" stroke-width="2"/>
+<text x="737.0" y="354.517" text-anchor="middle" fill="#ccff00" font-size="11" letter-spacing="0.8">BENIGN SYSTEM CORPUS</text>
+<text x="737.0" y="379.183" text-anchor="middle" fill="#ccff00" font-size="11" letter-spacing="0.8">/usr/bin (n=500) checked</text>
+<line x1="127" y1="322" x2="127" y2="270" stroke="#8f8f8f" stroke-width="1.5" marker-end="url(#ahD)"/><line x1="451" y1="322" x2="559" y2="270" stroke="#8f8f8f" stroke-width="1.5" marker-end="url(#ahD)"/><line x1="737" y1="322" x2="775" y2="270" stroke="#ccff00" stroke-width="1.5" marker-end="url(#ahA)"/><text x="24" y="476" fill="#8f8f8f" font-size="11" text-anchor="start" letter-spacing="1">pure Python 3 stdlib — offline/air-gapped ready, deterministic fixtures, zero external deps</text>
+</svg>
