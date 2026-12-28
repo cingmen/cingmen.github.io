@@ -69,6 +69,7 @@ def main():
         glob.glob(os.path.join(ROOT, "*.html"))
         + glob.glob(os.path.join(ROOT, "projects", "*.html"))
         + glob.glob(os.path.join(ROOT, "writeups", "*.html"))
+        + glob.glob(os.path.join(ROOT, "self", "*.html"))
     )
     if not html_files:
         errors.append("no HTML files found")
