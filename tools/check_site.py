@@ -15,7 +15,7 @@ from urllib.parse import urlparse, unquote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://cingmen.github.io"
 SM_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
-SUBPROJECT_ROOTS = {"osint-harian/index.html", "phisquest/index.html", "scamurai/index.html"}
+SUBPROJECT_ROOTS = {"osint-harian/index.html", "phisquest/index.html", "scamurai/index.html", "secworkbench/index.html"}
 
 
 class Doc(HTMLParser):
@@ -148,7 +148,7 @@ def main():
                     errors.append(f"feed.xml: item {title!r} links off-site: {link}")
                     continue
                 target, anchor = local
-                if not os.path.exists(os.path.join(ROOT, target)):
+                if target not in SUBPROJECT_ROOTS and not os.path.exists(os.path.join(ROOT, target)):
                     errors.append(f"feed.xml: item {title!r} links to missing page {link}")
                 elif anchor:
                     doc = docs.get(target)
