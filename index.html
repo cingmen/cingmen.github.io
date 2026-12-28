@@ -1052,19 +1052,27 @@
         }
 
         /* ============ lab / live tools ============ */
+        #lab {
+            padding-block: clamp(48px, 6.5vw, 88px);
+        }
+
+        #lab .section__head {
+            margin-bottom: clamp(24px, 3vw, 38px);
+        }
+
         .lab {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
+            gap: 12px;
         }
 
         .lab__card {
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 10px;
             min-width: 0;
             overflow: hidden;
-            padding: clamp(22px, 3vw, 34px);
+            padding: clamp(16px, 2vw, 22px);
             border: 1px solid var(--line);
             background: linear-gradient(155deg, rgba(204, 255, 0, .055), transparent 60%);
             transition: border-color .35s, transform .35s, background .35s;
@@ -1082,7 +1090,7 @@
             justify-content: space-between;
             gap: 16px;
             font-family: var(--mono);
-            font-size: .7rem;
+            font-size: .66rem;
             letter-spacing: .18em;
             text-transform: uppercase;
             color: var(--dim);
@@ -1095,29 +1103,31 @@
         .lab__title {
             font-family: var(--head);
             font-weight: 800;
-            font-size: clamp(1.2rem, 2.1vw, 1.75rem);
+            font-size: clamp(1.05rem, 1.7vw, 1.38rem);
             letter-spacing: -.01em;
-            line-height: 1.1;
+            line-height: 1.12;
             overflow-wrap: anywhere;
             word-break: break-word;
         }
 
         .lab__desc {
-            font-size: .95rem;
+            font-size: .86rem;
+            line-height: 1.5;
             color: var(--dim);
-            max-width: 48ch;
+            max-width: 58ch;
         }
 
         .lab__foot {
             margin-top: auto;
-            padding-top: 6px;
+            padding-top: 8px;
+            border-top: 1px solid var(--line);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 12px 18px;
+            gap: 8px 14px;
             font-family: var(--mono);
-            font-size: .68rem;
+            font-size: .64rem;
             letter-spacing: .14em;
             text-transform: uppercase;
             color: var(--dim);
@@ -1126,7 +1136,7 @@
         .lab__cta {
             color: var(--fg);
             border: 1px solid var(--line);
-            padding: 7px 14px;
+            padding: 5px 11px;
             transition: color .3s, border-color .3s;
         }
 
@@ -1945,9 +1955,8 @@
                 <a class="lab__card" href="/osint-harian/" target="_blank" rel="noopener noreferrer">
                     <span class="lab__top"><span>/ 01</span><span class="lab__state">Live ↗</span></span>
                     <h3 class="lab__title">osint-harian</h3>
-                    <p class="lab__desc">Daily deterministic watcher for public data — BMKG, OFAC, CISA, NVD, WHO,
-                        USGS and news RSS. Every run publishes a diff, so a change is a verifiable record instead of
-                        another unread feed.</p>
+                    <p class="lab__desc">Daily deterministic watcher for BMKG, OFAC, CISA, NVD, WHO, USGS, and news RSS
+                        with verifiable per-run diffs.</p>
                     <span class="lab__foot">
                         <span>OSINT / Automation / Diffing</span>
                         <span class="lab__cta">Open tracker →</span>
@@ -1956,9 +1965,8 @@
                 <a class="lab__card" href="/phisquest/" target="_blank" rel="noopener noreferrer">
                     <span class="lab__top"><span>/ 02</span><span class="lab__state">Live ↗</span></span>
                     <h3 class="lab__title">PhishQuest</h3>
-                    <p class="lab__desc">Indonesian anti-phishing training game — 40 email, SMS and WhatsApp
-                        scenarios in an arcade quiz, plus a CLI mode for workshops. Awareness training people
-                        actually finish.</p>
+                    <p class="lab__desc">Indonesian anti-phishing game with 40 email, SMS, and WhatsApp scenarios plus
+                        a CLI mode for workshops.</p>
                     <span class="lab__foot">
                         <span>Security Awareness / Game</span>
                         <span class="lab__cta">Play the game →</span>
@@ -1967,9 +1975,8 @@
                 <a class="lab__card" href="/scamurai/" target="_blank" rel="noopener noreferrer">
                     <span class="lab__top"><span>/ 03</span><span class="lab__state">Live ↗</span></span>
                     <h3 class="lab__title">Scamurai</h3>
-                    <p class="lab__desc">Indonesian anti-scam simulation dojo — eight scam scenarios played inside a
-                        phone frame, each with a scammer-side debrief. Includes ScamDEX, a 40-question exam and a
-                        certificate. Offline-first PWA, no account, no personal data.</p>
+                    <p class="lab__desc">Indonesian anti-scam phone-frame simulator with 8 scenarios, scammer debriefs,
+                        ScamDEX, and a 40-question exam.</p>
                     <span class="lab__foot">
                         <span>Security Awareness / Simulation</span>
                         <span class="lab__cta">Enter the dojo →</span>
@@ -1978,9 +1985,8 @@
                 <a class="lab__card" href="/secworkbench/" target="_blank" rel="noopener noreferrer">
                     <span class="lab__top"><span>/ 04</span><span class="lab__state">Live ↗</span></span>
                     <h3 class="lab__title">SecWorkbench</h3>
-                    <p class="lab__desc">10-in-1 offline AppSec, SOC, and DFIR toolbox — JWT, CSP headers, URL/CORS,
-                        CVSS v3.1, ReDoS regex, IOC defanger, email forensics, CIDR scope, YARA/Sigma lint, and
-                        entropy lab. Locked with connect-src 'none'.</p>
+                    <p class="lab__desc">10-in-1 offline AppSec, SOC, and DFIR toolbox (JWT, CSP, CVSS, IOC, email,
+                        CIDR, YARA/Sigma, entropy) locked with connect-src 'none'.</p>
                     <span class="lab__foot">
                         <span>AppSec / SOC / Offline PWA</span>
                         <span class="lab__cta">Open workbench →</span>
