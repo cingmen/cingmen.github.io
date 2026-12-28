@@ -1108,36 +1108,44 @@
             border-top: 1px solid var(--line);
         }
 
+        .contact__grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+            gap: clamp(32px, 5vw, 72px);
+            align-items: start;
+        }
+
         .contact__title {
             font-family: var(--head);
             font-weight: 800;
-            font-size: clamp(2.2rem, 6.5vw, 5.5rem);
-            line-height: .95;
+            font-size: clamp(2.1rem, 4.8vw, 4.4rem);
+            line-height: .96;
             text-transform: uppercase;
             letter-spacing: -.03em;
-            margin-bottom: clamp(24px, 3.5vw, 40px);
+            margin-bottom: clamp(18px, 2.4vw, 26px);
         }
 
-        .contact__row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: clamp(20px, 3vw, 40px);
-            margin-bottom: clamp(24px, 3.5vw, 40px);
+        .contact__lead {
+            color: var(--dim);
+            font-size: .95rem;
+            line-height: 1.65;
+            max-width: 40ch;
+            margin-bottom: clamp(24px, 3vw, 36px);
         }
 
         .btn-magnet {
             display: inline-flex;
             align-items: center;
             gap: 14px;
+            min-height: 48px;
             font-family: var(--mono);
-            font-size: .88rem;
+            font-size: .86rem;
             font-weight: 700;
             letter-spacing: .1em;
             text-transform: uppercase;
             background: var(--accent);
             color: #0a0a0a;
-            padding: 16px 30px;
+            padding: 16px 28px;
             will-change: transform;
             transition: box-shadow .3s, transform .3s ease-out;
         }
@@ -1150,25 +1158,52 @@
             font-size: 1.1em;
         }
 
+        .contact__panel {
+            border: 1px solid var(--line);
+            background: #0d0d0d;
+        }
+
+        .contact__block {
+            padding: clamp(18px, 2.2vw, 24px);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .contact__block:last-child {
+            border-bottom: 0;
+        }
+
+        .contact__k {
+            font-family: var(--mono);
+            font-size: .68rem;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--dim);
+            margin-bottom: 10px;
+        }
+
+        .contact__k--acc {
+            color: var(--accent);
+        }
+
+        .contact__line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
         .contact__mail {
             font-family: var(--mono);
-            font-size: .9rem;
-            color: var(--dim);
-            letter-spacing: .06em;
-            border-bottom: 1px solid var(--line);
-            padding-bottom: 4px;
-            transition: color .3s, border-color .3s;
+            font-size: .95rem;
+            color: var(--fg);
+            letter-spacing: .04em;
+            transition: color .3s;
+            word-break: break-word;
         }
 
         .contact__mail:hover {
             color: var(--accent);
-            border-color: var(--accent);
-        }
-
-        .contact__mail-wrap {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
         }
 
         .contact__copy {
@@ -1178,7 +1213,10 @@
             text-transform: uppercase;
             color: var(--dim);
             border: 1px solid var(--line);
-            padding: 6px 11px;
+            padding: 8px 12px;
+            min-height: 36px;
+            flex-shrink: 0;
+            cursor: pointer;
             transition: color .3s, border-color .3s;
         }
 
@@ -1188,66 +1226,71 @@
             border-color: var(--accent);
         }
 
-        .pgp {
-            border: 1px dashed var(--line);
-            padding: clamp(14px, 2vw, 22px);
-            max-width: 760px;
-        }
-
-        .pgp__header {
+        .pgp__fp {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 10px;
-            flex-wrap: wrap;
-        }
-
-        .pgp__header .pgp__label {
-            margin-bottom: 0;
-        }
-
-        .pgp__label {
+            flex-direction: column;
+            gap: 3px;
             font-family: var(--mono);
-            font-size: .68rem;
-            letter-spacing: .24em;
-            text-transform: uppercase;
+            font-size: clamp(.72rem, 1.05vw, .84rem);
+            font-weight: 700;
+            line-height: 1.5;
+            letter-spacing: .08em;
             color: var(--accent);
-            margin-bottom: 8px;
         }
 
-        .pgp__key {
+        .pgp__note {
             font-family: var(--mono);
-            font-size: .68rem;
+            font-size: .72rem;
             line-height: 1.6;
             color: var(--dim);
-            word-break: break-word;
+            margin-top: 12px;
+        }
+
+        .contact__meta {
+            list-style: none;
             margin: 0;
         }
 
-        .pgp__fp {
-            display: inline-block;
+        .contact__meta li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 13px clamp(18px, 2.2vw, 24px);
+            border-bottom: 1px solid var(--line);
             font-family: var(--mono);
-            font-size: .78rem;
-            color: var(--accent);
-            background: rgba(204, 255, 0, .08);
-            border: 1px solid rgba(204, 255, 0, .25);
-            padding: 4px 10px;
-            border-radius: 2px;
-            letter-spacing: .1em;
-            font-weight: 700;
-            margin-bottom: 8px;
-            word-break: break-all;
+            font-size: .76rem;
+            letter-spacing: .06em;
         }
 
-        .pgp__key code {
+        .contact__meta li:last-child {
+            border-bottom: 0;
+        }
+
+        .contact__meta li span:first-child {
+            color: var(--dim);
+            text-transform: uppercase;
+            letter-spacing: .14em;
+            font-size: .68rem;
+        }
+
+        .contact__meta code {
             font-family: var(--mono);
-            font-size: .72rem;
+            font-size: .76rem;
             color: var(--fg);
-            background: rgba(255, 255, 255, .05);
-            padding: 1px 5px;
-            border-radius: 2px;
-            letter-spacing: .05em;
+        }
+
+        .contact__meta a {
+            color: var(--fg);
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 1px;
+            transition: color .3s, border-color .3s;
+        }
+
+        .contact__meta a:hover {
+            color: var(--accent);
+            border-color: var(--accent);
         }
 
         /* ============ footer ============ */
@@ -1352,6 +1395,15 @@
 
             .post__tag {
                 display: none;
+            }
+
+            .contact__grid {
+                grid-template-columns: 1fr;
+            }
+
+            .contact__copy {
+                min-height: 44px;
+                padding: 10px 14px;
             }
         }
 
@@ -1751,22 +1803,42 @@
         <!-- 09 CONTACT -->
         <section class="section contact" id="contact">
             <p class="section__label reveal">07 / Contact</p>
-            <h2 class="contact__title reveal">Initiate<br>secure contact</h2>
-            <div class="contact__row reveal">
-                <a class="btn-magnet" id="magnetBtn" href="mailto:joesavat@gmail.com?subject=Encrypted%20Channel">
-                    Open Encrypted Channel <span class="arrow">→</span>
-                </a>
-                <span class="contact__mail-wrap">
-                    <a class="contact__mail" href="mailto:joesavat@gmail.com">joesavat@gmail.com</a>
-                    <button class="contact__copy" type="button" id="copyEmailBtn" data-email="joesavat@gmail.com">[ COPY ]</button>
-                </span>
-            </div>
-            <div class="pgp reveal">
-                <div class="pgp__header">
-                    <p class="pgp__label">// SECURE COMMUNICATION — PGP FINGERPRINT</p>
-                    <button class="contact__copy" type="button" id="copyPgpBtn" data-key="C0AF2A9B2CFABC6025D4DD85C8FBE0D5211DA1E9" aria-label="Copy PGP Fingerprint">[ COPY FINGERPRINT ]</button>
+            <div class="contact__grid">
+                <div class="contact__intro reveal">
+                    <h2 class="contact__title">Initiate<br>secure contact</h2>
+                    <p class="contact__lead">Available for penetration testing engagements, red/purple team exercises,
+                        security research, and advisory disclosures. Use OpenPGP when sharing sensitive material.</p>
+                    <a class="btn-magnet" id="magnetBtn" href="mailto:joesavat@gmail.com?subject=Encrypted%20Channel">
+                        Open Encrypted Channel <span class="arrow" aria-hidden="true">→</span>
+                    </a>
                 </div>
-                <p class="pgp__key"><span class="pgp__fp">C0AF 2A9B 2CFA BC60 25D4  DD85 C8FB E0D5 211D A1E9</span><br>Primary OpenPGP key for encrypted advisory disclosures, security engagements, and verification. Key ID: <code>0xC8FBE0D5211DA1E9</code>.</p>
+                <div class="contact__panel reveal">
+                    <div class="contact__block">
+                        <p class="contact__k">Direct Email</p>
+                        <div class="contact__line">
+                            <a class="contact__mail" href="mailto:joesavat@gmail.com">joesavat@gmail.com</a>
+                            <button class="contact__copy" type="button" id="copyEmailBtn" data-email="joesavat@gmail.com"
+                                aria-label="Copy email address">[ COPY ]</button>
+                        </div>
+                    </div>
+                    <div class="contact__block">
+                        <p class="contact__k contact__k--acc">PGP Fingerprint</p>
+                        <div class="contact__line">
+                            <span class="pgp__fp">
+                                <span>C0AF 2A9B 2CFA BC60 25D4</span>
+                                <span>DD85 C8FB E0D5 211D A1E9</span>
+                            </span>
+                            <button class="contact__copy" type="button" id="copyPgpBtn"
+                                data-key="C0AF2A9B2CFABC6025D4DD85C8FBE0D5211DA1E9"
+                                aria-label="Copy PGP Fingerprint">[ COPY ]</button>
+                        </div>
+                        <p class="pgp__note">Verify fingerprint via a second channel before sending sensitive material.</p>
+                    </div>
+                    <ul class="contact__meta">
+                        <li><span>Key ID</span><code>0xC8FBE0D5211DA1E9</code></li>
+                        <li><span>Disclosure Policy</span><a href="/.well-known/security.txt">security.txt (RFC 9116)</a></li>
+                    </ul>
+                </div>
             </div>
         </section>
     </main>
@@ -2044,10 +2116,10 @@
                     var key = copyPgpBtn.getAttribute('data-key') || 'C0AF2A9B2CFABC6025D4DD85C8FBE0D5211DA1E9';
                     navigator.clipboard.writeText(key).then(function () {
                         copyPgpBtn.textContent = '[ COPIED ]';
-                        setTimeout(function () { copyPgpBtn.textContent = '[ COPY FINGERPRINT ]'; }, 1800);
+                        setTimeout(function () { copyPgpBtn.textContent = '[ COPY ]'; }, 1800);
                     }).catch(function () {
                         copyPgpBtn.textContent = '[ FAILED ]';
-                        setTimeout(function () { copyPgpBtn.textContent = '[ COPY FINGERPRINT ]'; }, 1800);
+                        setTimeout(function () { copyPgpBtn.textContent = '[ COPY ]'; }, 1800);
                     });
                 });
             }
