@@ -1,35 +1,61 @@
 /**
- * Lightweight Quantum Bloch-Field & Wavefunction Collapse scene for /self/.
- * Optimized for minimal memory: zero post-processing FBOs, zero textures,
- * capped DPR (<= 1.5), GPU-only morph/glow shaders, paused rAF when hidden,
+ * Lightweight 3-Qubit Quantum Computing Pipeline visualization for /self/.
+ * Demonstrates how a quantum register executes a 4-stage algorithm:
+ *   01 / H-GATE · SUPERPOSITION   -> Hadamard tilts |0⟩ qubits to equator (12.5% x 8)
+ *   02 / CNOT · ENTANGLEMENT      -> Bell/GHZ bridges lock qubits (50% |000⟩ / 50% |111⟩)
+ *   03 / PHASE · INTERFERENCE     -> Constructive/destructive waves amplify target state
+ *   04 / MEASURE · COLLAPSE       -> Wavefunction collapses to classical 3-bit output
+ *
+ * Memory optimized: zero post-processing FBOs, zero textures, DPR <= 1.5,
+ * shared geometries, pure GPU analytical glow, stopped rAF when hidden,
  * and full resource disposal on pagehide.
- * Falls back cleanly to a minimal Canvas 2D renderer if WebGL or CDN fails.
  */
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
 const canvas = document.getElementById('scene');
-const collapseBtn = document.getElementById('collapseBtn');
-const stateBtn = document.getElementById('stateBtn');
+const measureBtn = document.getElementById('measureBtn');
+const stepBtn = document.getElementById('stepBtn');
 const toggleBtn = document.getElementById('toggleBtn');
+const stageLabelEl = document.getElementById('stageLabel');
 const statusEl = document.getElementById('sceneStatus');
 
-const QUANTUM_STATES = [
-    { label: '|ψ⟩', name: 'Superposition' },
-    { label: '|3d⟩', name: 'Dipole orbital' },
-    { label: '|Φ+⟩', name: 'Entangled helix' },
+const TARGET_OUTCOMES = [
+    [1, 0, 1], // |101⟩ (index 5)
+    [1, 1, 1], // |111⟩ (index 7)
+    [0, 1, 0], // |010⟩ (index 2)
+    [1, 0, 0], // |100⟩ (index 4)
 ];
 
+const STAGES = [
+    { key: 'superposition', text: '01 / H-GATE · SUPERPOSITION', announce: 'Hadamard gate: superposition across 8 basis states' },
+    { key: 'entanglement', text: '02 / CNOT · ENTANGLEMENT', announce: 'CNOT gate: qubits entangled in correlated phase' },
+    { key: 'interference', text: '03 / PHASE · INTERFERENCE', announce: 'Phase gate: constructive interference amplifies target state' },
+    { key: 'measurement', text: '04 / MEASURE · COLLAPSE', announce: 'Measurement: wavefunction collapsed to classical output' },
+];
+
+const STAGE_DURATION = 5.2;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let paused = reduceMotion;
-let stateFrom = 0;
-let stateTo = 0;
-let morphProgress = 1.0;
-let collapseEnergy = 0.0;
-let pulseRadius = -1.0;
+let stageIndex = 0;
+let stageTimer = 0;
+let outcomeIdx = 0;
+let pulseEnergy = 0.0;
+let pulseRadius = 0.0;
+let wakeLoop = null;
 
-function announce(msg) {
-    if (statusEl) statusEl.textContent = msg;
+function currentBits() {
+    return TARGET_OUTCOMES[outcomeIdx];
+}
+
+function currentBitIndex() {
+    const b = currentBits();
+    return (b[0] << 2) | (b[1] << 1) | b[2];
+}
+
+function currentBitString() {
+    const b = currentBits();
+    return `|${b[0]}${b[1]}${b[2]}⟩`;
 }
 
 function updateToggleUi() {
@@ -38,29 +64,50 @@ function updateToggleUi() {
     toggleBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
 }
 
-function updateStateUi() {
-    if (!stateBtn) return;
-    const st = QUANTUM_STATES[stateTo];
-    stateBtn.textContent = `[ State: ${st.label} ]`;
-    stateBtn.setAttribute('aria-label', `Switch quantum state, current ${st.name}`);
+function updateStageUi() {
+    if (!stageLabelEl) return;
+    if (stageIndex === 3) {
+        stageLabelEl.textContent = `${STAGES[3].text} → ${currentBitString()}`;
+    } else {
+        stageLabelEl.textContent = STAGES[stageIndex].text;
+    }
 }
 
-let wakeLoop = null;
+function announce(msg) {
+    if (statusEl) statusEl.textContent = msg;
+}
 
-function triggerCollapse() {
-    collapseEnergy = 1.0;
-    pulseRadius = 1.1;
-    announce('Wavefunction collapsed');
+function fireGatePulse(strength = 1.0) {
+    pulseEnergy = Math.max(pulseEnergy, strength);
+    pulseRadius = 0.01;
+}
+
+function enterStage(nextIdx, announceChange = true) {
+    const wrapped = (nextIdx + STAGES.length) % STAGES.length;
+    if (wrapped === 0 && stageIndex === 3) {
+        outcomeIdx = (outcomeIdx + 1) % TARGET_OUTCOMES.length;
+    }
+    stageIndex = wrapped;
+    stageTimer = 0;
+    fireGatePulse(stageIndex === 3 ? 1.0 : 0.72);
+    updateStageUi();
+    if (announceChange) {
+        const extra = stageIndex === 3 ? ` ${currentBitString()}` : '';
+        announce(STAGES[stageIndex].announce + extra);
+    }
     if (wakeLoop) wakeLoop();
 }
 
-function cycleState() {
-    stateFrom = stateTo;
-    stateTo = (stateTo + 1) % QUANTUM_STATES.length;
-    morphProgress = 0.0;
-    updateStateUi();
-    announce(`Quantum state switched to ${QUANTUM_STATES[stateTo].name}`);
-    if (wakeLoop) wakeLoop();
+function triggerMeasure() {
+    if (stageIndex === 3) {
+        // Pick a fresh outcome when measuring repeatedly
+        outcomeIdx = (outcomeIdx + 1) % TARGET_OUTCOMES.length;
+    }
+    enterStage(3, true);
+}
+
+function nextGate() {
+    enterStage(stageIndex + 1, true);
 }
 
 function setPaused(next) {
@@ -71,10 +118,10 @@ function setPaused(next) {
 }
 
 updateToggleUi();
-updateStateUi();
+updateStageUi();
 
-if (collapseBtn) collapseBtn.addEventListener('click', triggerCollapse);
-if (stateBtn) stateBtn.addEventListener('click', cycleState);
+if (measureBtn) measureBtn.addEventListener('click', triggerMeasure);
+if (stepBtn) stepBtn.addEventListener('click', nextGate);
 if (toggleBtn) toggleBtn.addEventListener('click', () => setPaused(!paused));
 
 window.addEventListener('keydown', (e) => {
@@ -83,14 +130,14 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
         e.preventDefault();
         setPaused(!paused);
-    } else if (e.key === 'c' || e.key === 'C' || e.key === 'p' || e.key === 'P') {
-        triggerCollapse();
-    } else if (e.key === 's' || e.key === 'S') {
-        cycleState();
+    } else if (e.key === 'm' || e.key === 'M') {
+        triggerMeasure();
+    } else if (e.key === 'n' || e.key === 'N' || e.key === 's' || e.key === 'S') {
+        nextGate();
     }
 });
 
-// Smooth pointer parallax + 360-degree drag-to-orbit with clean inertia
+// Smooth 360-degree drag-to-orbit with clean inertia
 const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 const orbit = {
     dragging: false,
@@ -100,8 +147,8 @@ const orbit = {
     startY: 0,
     lastX: 0,
     lastY: 0,
-    yaw: 0.25,
-    pitch: 0.16,
+    yaw: 0.08,
+    pitch: 0.08,
     velYaw: 0,
     velPitch: 0,
 };
@@ -133,10 +180,10 @@ window.addEventListener('pointermove', (e) => {
     if (orbit.moved) {
         const dx = e.clientX - orbit.lastX;
         const dy = e.clientY - orbit.lastY;
-        orbit.yaw -= dx * 0.0055;
-        orbit.pitch = Math.max(-1.12, Math.min(1.12, orbit.pitch - dy * 0.0045));
-        orbit.velYaw = -dx * 0.0045;
-        orbit.velPitch = -dy * 0.0038;
+        orbit.yaw -= dx * 0.0052;
+        orbit.pitch = Math.max(-0.92, Math.min(0.92, orbit.pitch - dy * 0.0042));
+        orbit.velYaw = -dx * 0.0042;
+        orbit.velPitch = -dy * 0.0034;
         if (wakeLoop) wakeLoop();
     }
     orbit.lastX = e.clientX;
@@ -150,93 +197,32 @@ function endPointerDrag() {
     orbit.startedOnCanvas = false;
     orbit.moved = false;
     document.body.classList.remove('is-dragging');
-    if (wasClick) triggerCollapse();
+    if (wasClick) triggerMeasure();
 }
 
 window.addEventListener('pointerup', endPointerDrag);
 window.addEventListener('pointercancel', endPointerDrag);
 
-function generateQuantumOrbitals(count) {
-    const state0 = new Float32Array(count * 3); // |ψ⟩ Superposition: 3dz² polar lobes + equatorial ring
-    const state1 = new Float32Array(count * 3); // |3d⟩ Dipole orbital: 4-lobe cloverleaf in XY/XZ planes
-    const state2 = new Float32Array(count * 3); // |Φ+⟩ Entangled double helix + toroidal shell
-    const phases = new Float32Array(count);
-    const sizes = new Float32Array(count);
-
-    for (let i = 0; i < count; i += 1) {
-        const i3 = i * 3;
-        phases[i] = Math.random() * Math.PI * 2;
-        sizes[i] = 1.6 + Math.random() * 2.8;
-
-        // --- State 0: 3d_z² superposition (polar lobes + equatorial torus) ---
-        if (i < count * 0.64) {
-            const sign = Math.random() < 0.5 ? 1 : -1;
-            const u = Math.random();
-            const cosTheta = Math.pow(u, 0.38);
-            const sinTheta = Math.sqrt(Math.max(0, 1 - cosTheta * cosTheta));
-            const phi = Math.random() * Math.PI * 2;
-            const lobeR = (0.7 + 2.35 * cosTheta * cosTheta) * (0.72 + Math.random() * 0.36);
-            state0[i3] = lobeR * sinTheta * Math.cos(phi) * 0.92;
-            state0[i3 + 1] = sign * lobeR * cosTheta * 1.12;
-            state0[i3 + 2] = lobeR * sinTheta * Math.sin(phi) * 0.92;
-        } else {
-            const ang = Math.random() * Math.PI * 2;
-            const torusR = 2.05 + (Math.random() - 0.5) * 0.85;
-            const thick = (Math.random() - 0.5) * 0.65;
-            state0[i3] = Math.cos(ang) * torusR;
-            state0[i3 + 1] = thick * Math.exp(-Math.pow((torusR - 2.05) * 1.8, 2));
-            state0[i3 + 2] = Math.sin(ang) * torusR;
+function computeTargetProbs(stage, outArr) {
+    const winIdx = currentBitIndex();
+    if (stage === 0) {
+        for (let i = 0; i < 8; i += 1) outArr[i] = 0.125;
+    } else if (stage === 1) {
+        for (let i = 0; i < 8; i += 1) outArr[i] = (i === 0 || i === 7) ? 0.5 : 0.006;
+    } else if (stage === 2) {
+        for (let i = 0; i < 8; i += 1) {
+            if (i === winIdx) outArr[i] = 0.86;
+            else if (Math.abs(i - winIdx) === 1) outArr[i] = 0.045;
+            else outArr[i] = 0.008;
         }
-
-        // --- State 1: 4-lobe 3d cloverleaf orbital (xy & xz nodal planes) ---
-        const lobeIdx = i % 4;
-        const baseAng = (lobeIdx * Math.PI) / 2 + Math.PI / 4;
-        const inXZ = i % 2 === 0;
-        const radial = Math.pow(Math.random(), 0.55);
-        const spread = (Math.random() - 0.5) * 0.68;
-        const ang = baseAng + spread;
-        const amp = Math.abs(Math.sin(2 * ang));
-        const r1 = (1.15 + 2.35 * amp) * (0.55 + radial * 0.52);
-        const perp = (Math.random() - 0.5) * 0.9 * Math.sin(radial * Math.PI);
-        if (inXZ) {
-            state1[i3] = Math.cos(ang) * r1;
-            state1[i3 + 1] = perp;
-            state1[i3 + 2] = Math.sin(ang) * r1;
-        } else {
-            state1[i3] = Math.cos(ang) * r1;
-            state1[i3 + 1] = Math.sin(ang) * r1;
-            state1[i3 + 2] = perp;
-        }
-
-        // --- State 2: |Φ+⟩ Entangled double helix + outer probability shell ---
-        if (i < count * 0.72) {
-            const strand = i % 2 === 0 ? 0 : Math.PI;
-            const t = (i / (count * 0.72)) * 2 - 1;
-            const y = t * 2.85;
-            const twist = t * Math.PI * 3.0 + strand;
-            const envelope = 0.85 + 1.15 * Math.cos(t * 1.15);
-            const jitter = (Math.random() - 0.5) * 0.42;
-            const hr = envelope + jitter;
-            state2[i3] = Math.cos(twist) * hr;
-            state2[i3 + 1] = y + (Math.random() - 0.5) * 0.18;
-            state2[i3 + 2] = Math.sin(twist) * hr;
-        } else {
-            const phi = Math.random() * Math.PI * 2;
-            const cosT = Math.random() * 2 - 1;
-            const sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
-            const sr = 2.85 + (Math.random() - 0.5) * 0.65;
-            state2[i3] = sr * sinT * Math.cos(phi);
-            state2[i3 + 1] = sr * cosT;
-            state2[i3 + 2] = sr * sinT * Math.sin(phi);
-        }
+    } else {
+        for (let i = 0; i < 8; i += 1) outArr[i] = i === winIdx ? 1.0 : 0.0;
     }
-
-    return { state0, state1, state2, phases, sizes };
 }
 
-function buildBlochWireframe(THREE, radius) {
+function buildBlochWireGeometry(THREE, radius) {
     const verts = [];
-    const segs = 96;
+    const segs = 48;
 
     function pushCircle(fn) {
         for (let i = 0; i < segs; i += 1) {
@@ -248,26 +234,23 @@ function buildBlochWireframe(THREE, radius) {
         }
     }
 
-    // 3 orthogonal Bloch sphere great circles
     pushCircle((a) => [Math.cos(a) * radius, 0, Math.sin(a) * radius]);
     pushCircle((a) => [Math.cos(a) * radius, Math.sin(a) * radius, 0]);
     pushCircle((a) => [0, Math.sin(a) * radius, Math.cos(a) * radius]);
 
-    // 64 equatorial precision tick marks
-    const ticks = 64;
-    for (let i = 0; i < ticks; i += 1) {
-        const a = (i / ticks) * Math.PI * 2;
-        const isMajor = i % 8 === 0;
-        const rIn = radius - (isMajor ? 0.22 : 0.08);
-        const rOut = radius + (isMajor ? 0.12 : 0.04);
+    // 16 equatorial tick marks
+    for (let i = 0; i < 16; i += 1) {
+        const a = (i / 16) * Math.PI * 2;
+        const rIn = radius - (i % 4 === 0 ? 0.1 : 0.04);
+        const rOut = radius + (i % 4 === 0 ? 0.06 : 0.02);
         verts.push(
             Math.cos(a) * rIn, 0, Math.sin(a) * rIn,
             Math.cos(a) * rOut, 0, Math.sin(a) * rOut,
         );
     }
 
-    // Subtle vertical polar spin axis (|0⟩ to |1⟩)
-    verts.push(0, -radius * 1.18, 0, 0, radius * 1.18, 0);
+    // Vertical |0⟩ - |1⟩ spin axis
+    verts.push(0, -radius * 1.24, 0, 0, radius * 1.24, 0);
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
@@ -291,9 +274,8 @@ async function startThree() {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 50);
-    let baseCamDist = window.innerWidth < 640 ? 8.2 : 6.7;
+    let baseCamDist = window.innerWidth < 640 ? 9.6 : 7.1;
 
-    // Track GPU resources for clean disposal on pagehide
     const disposables = [];
     const track = (obj) => {
         disposables.push(obj);
@@ -304,179 +286,59 @@ async function startThree() {
     scene.add(root);
 
     // -------------------------------------------------------------------------
-    // LAYER 1: Quantum Probability Cloud (GPU morphing + analytical Gaussian glow)
+    // 1. Three Qubit Bloch Spheres (q0, q1, q2) framing the center quote
     // -------------------------------------------------------------------------
-    const pCount = isMobile ? 900 : 1600;
-    const orbitals = generateQuantumOrbitals(pCount);
+    const qubitCoords = [
+        new THREE.Vector3(-2.55, 0.35, 0.15),
+        new THREE.Vector3(0.0, 1.92, -0.82),
+        new THREE.Vector3(2.55, 0.35, 0.15),
+    ];
+    const blochR = 0.78;
 
-    const pGeo = track(new THREE.BufferGeometry());
-    pGeo.setAttribute('position', new THREE.BufferAttribute(orbitals.state0, 3));
-    pGeo.setAttribute('aState1', new THREE.BufferAttribute(orbitals.state1, 3));
-    pGeo.setAttribute('aState2', new THREE.BufferAttribute(orbitals.state2, 3));
-    pGeo.setAttribute('aPhase', new THREE.BufferAttribute(orbitals.phases, 1));
-    pGeo.setAttribute('aSize', new THREE.BufferAttribute(orbitals.sizes, 1));
-    pGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 4.5);
-
-    const pointerWorld = new THREE.Vector3(0, 0, 0);
-    const pMat = track(new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-            uTime: { value: 0 },
-            uStateA: { value: 0 },
-            uStateB: { value: 0 },
-            uMorph: { value: 1 },
-            uCollapse: { value: 0 },
-            uPixelRatio: { value: maxDpr },
-            uPointer: { value: pointerWorld },
-        },
-        vertexShader: `
-            attribute vec3 aState1;
-            attribute vec3 aState2;
-            attribute float aPhase;
-            attribute float aSize;
-            uniform float uTime;
-            uniform float uStateA;
-            uniform float uStateB;
-            uniform float uMorph;
-            uniform float uCollapse;
-            uniform float uPixelRatio;
-            uniform vec3 uPointer;
-            varying float vAlpha;
-            varying float vLime;
-
-            vec3 pickState(float id) {
-                if (id < 0.5) return position;
-                if (id < 1.5) return aState1;
-                return aState2;
-            }
-
-            void main() {
-                vec3 pA = pickState(uStateA);
-                vec3 pB = pickState(uStateB);
-                float smoothM = uMorph * uMorph * (3.0 - 2.0 * uMorph);
-                vec3 p = mix(pA, pB, smoothM);
-
-                // Gentle quantum phase drift (uncertainty shimmer)
-                float drift = 0.085 * (1.0 - uCollapse * 0.8);
-                p.x += sin(uTime * 1.15 + aPhase + p.y * 0.8) * drift;
-                p.y += cos(uTime * 0.95 + aPhase * 1.3 + p.x * 0.7) * drift;
-                p.z += sin(uTime * 1.05 + aPhase * 0.7 + p.z * 0.8) * drift;
-
-                // Wavefunction collapse: snap onto discrete quantized eigenstate rings
-                if (uCollapse > 0.001) {
-                    float qY = floor(p.y * 1.15 + 0.5) / 1.15;
-                    qY = clamp(qY, -1.8, 1.8);
-                    float ang = atan(p.z, p.x);
-                    float qAng = floor(ang * 2.546 + 0.5) / 2.546;
-                    float ringR = max(0.38, sqrt(max(0.15, 2.35 * 2.35 - qY * qY * 0.72)));
-                    vec3 collapsed = vec3(cos(qAng) * ringR, qY, sin(qAng) * ringR);
-                    float snap = pow(uCollapse, 0.75);
-                    p = mix(p, collapsed, snap * 0.86);
-                }
-
-                // Subtle cursor wave perturbation
-                vec3 toP = p - uPointer;
-                float dPtr = length(toP);
-                float nearPtr = smoothstep(1.9, 0.0, dPtr);
-                if (dPtr > 0.001) {
-                    p += (toP / dPtr) * nearPtr * 0.28;
-                }
-
-                vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-                float depth = max(-mvPos.z, 1.0);
-                float sizeScale = 1.0 + uCollapse * 0.65 + nearPtr * 0.45;
-                gl_PointSize = aSize * uPixelRatio * sizeScale * (21.0 / depth);
-                gl_Position = projectionMatrix * mvPos;
-
-                float twinkle = 0.62 + 0.38 * sin(uTime * 1.8 + aPhase);
-                vAlpha = clamp(0.46 * twinkle + uCollapse * 0.38 + nearPtr * 0.28, 0.0, 1.0);
-                vLime = clamp(0.35 + 0.35 * sin(aPhase + uTime * 0.6) + uCollapse * 0.65 + nearPtr * 0.55, 0.0, 1.0);
-            }
-        `,
-        fragmentShader: `
-            varying float vAlpha;
-            varying float vLime;
-            void main() {
-                float d = length(gl_PointCoord - vec2(0.5));
-                if (d > 0.5) discard;
-                // Dual-layer analytical Gaussian glow (zero post-processing FBO needed)
-                float coreGlow = exp(-d * d * 26.0);
-                float haloGlow = 0.36 * exp(-d * d * 5.5);
-                float intensity = coreGlow + haloGlow;
-                vec3 silver = vec3(0.94, 0.94, 0.94);
-                vec3 lime = vec3(0.80, 1.00, 0.00);
-                vec3 col = mix(silver, lime, vLime);
-                gl_FragColor = vec4(col * intensity, intensity * vAlpha);
-            }
-        `,
-    }));
-
-    const cloud = new THREE.Points(pGeo, pMat);
-    root.add(cloud);
-
-    // -------------------------------------------------------------------------
-    // LAYER 2: Translucent Quantum Core, Bloch Armillary & Radial Glow Billboard
-    // -------------------------------------------------------------------------
-    const coreGeo = track(new THREE.SphereGeometry(0.95, 24, 24));
-    const coreMat = track(new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-            uTime: { value: 0 },
-            uCollapse: { value: 0 },
-        },
-        vertexShader: `
-            varying vec3 vN;
-            varying vec3 vV;
-            varying vec3 vL;
-            void main() {
-                vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-                vN = normalize(normalMatrix * normal);
-                vV = normalize(-mvPos.xyz);
-                vL = position;
-                gl_Position = projectionMatrix * mvPos;
-            }
-        `,
-        fragmentShader: `
-            uniform float uTime;
-            uniform float uCollapse;
-            varying vec3 vN;
-            varying vec3 vV;
-            varying vec3 vL;
-            void main() {
-                float fresnel = pow(1.0 - max(dot(normalize(vN), normalize(vV)), 0.0), 2.8);
-                float bands = 0.5 + 0.5 * sin(vL.y * 12.0 - uTime * 1.9 + vL.x * 3.0);
-                float ringLine = smoothstep(0.82, 0.98, bands);
-                vec3 lime = vec3(0.80, 1.00, 0.00);
-                vec3 silver = vec3(0.94, 0.94, 0.94);
-                vec3 col = mix(lime, silver, uCollapse * 0.45);
-                float alpha = fresnel * (0.28 + uCollapse * 0.42) + ringLine * (0.08 + uCollapse * 0.16);
-                gl_FragColor = vec4(col, alpha);
-            }
-        `,
-    }));
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-    root.add(coreMesh);
-
-    const armillaryGeo = track(buildBlochWireframe(THREE, 2.65));
-    const armillaryMat = track(new THREE.LineBasicMaterial({
+    const sharedWireGeo = track(buildBlochWireGeometry(THREE, blochR));
+    const sharedWireMat = track(new THREE.LineBasicMaterial({
         color: 0xf0f0f0,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.24,
     }));
-    const armillary = new THREE.LineSegments(armillaryGeo, armillaryMat);
-    root.add(armillary);
 
-    const glowGeo = track(new THREE.PlaneGeometry(3.8, 3.8));
-    const glowMat = track(new THREE.ShaderMaterial({
+    const sharedShellGeo = track(new THREE.SphereGeometry(blochR * 0.97, 18, 18));
+    const sharedShellMat = track(new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         uniforms: {
-            uCollapse: { value: 0 },
+            uLimeMix: { value: 0.35 },
+        },
+        vertexShader: `
+            varying vec3 vN;
+            varying vec3 vV;
+            void main() {
+                vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                vN = normalize(normalMatrix * normal);
+                vV = normalize(-mv.xyz);
+                gl_Position = projectionMatrix * mv;
+            }
+        `,
+        fragmentShader: `
+            uniform float uLimeMix;
+            varying vec3 vN;
+            varying vec3 vV;
+            void main() {
+                float f = pow(1.0 - max(dot(normalize(vN), normalize(vV)), 0.0), 2.5);
+                vec3 col = mix(vec3(0.94, 0.94, 0.94), vec3(0.80, 1.00, 0.00), uLimeMix);
+                gl_FragColor = vec4(col, f * (0.20 + uLimeMix * 0.22));
+            }
+        `,
+    }));
+
+    const sharedGlowGeo = track(new THREE.PlaneGeometry(2.15, 2.15));
+    const sharedGlowMat = track(new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+            uBoost: { value: 0 },
         },
         vertexShader: `
             varying vec2 vUv;
@@ -486,203 +348,31 @@ async function startThree() {
             }
         `,
         fragmentShader: `
-            uniform float uCollapse;
+            uniform float uBoost;
             varying vec2 vUv;
             void main() {
                 float d = length(vUv - vec2(0.5)) * 2.0;
                 if (d > 1.0) discard;
-                float falloff = exp(-d * d * 4.6);
+                float g = exp(-d * d * 5.2);
                 vec3 col = vec3(0.80, 1.00, 0.00);
-                gl_FragColor = vec4(col, falloff * (0.14 + uCollapse * 0.28));
-            }
-        `,
-    }));
-    const coreGlowBillboard = new THREE.Mesh(glowGeo, glowMat);
-    scene.add(coreGlowBillboard);
-
-    // -------------------------------------------------------------------------
-    // LAYER 3: 3 Quantum Standing-Wave (de Broglie) Interference Rings (GPU)
-    // -------------------------------------------------------------------------
-    const ringConfigs = [
-        { radius: 2.95, n: 3.0, m: 1.0, speed: 1.25, tiltX: 1.22, tiltY: 0.28, amp: 0.15, rotSpeed: 0.09 },
-        { radius: 3.55, n: 5.0, m: 1.3, speed: -1.0, tiltX: 0.68, tiltY: -0.82, amp: 0.17, rotSpeed: -0.06 },
-        { radius: 4.15, n: 7.0, m: 0.8, speed: 0.85, tiltX: 1.44, tiltY: 0.94, amp: 0.14, rotSpeed: 0.045 },
-    ];
-    const waveRings = [];
-    const ringVerts = 160;
-    const sharedAngles = new Float32Array(ringVerts);
-    const sharedRingPos = new Float32Array(ringVerts * 3);
-    for (let i = 0; i < ringVerts; i += 1) {
-        sharedAngles[i] = (i / ringVerts) * Math.PI * 2;
-    }
-
-    for (const cfg of ringConfigs) {
-        const geo = track(new THREE.BufferGeometry());
-        geo.setAttribute('position', new THREE.BufferAttribute(sharedRingPos, 3));
-        geo.setAttribute('aAngle', new THREE.BufferAttribute(sharedAngles, 1));
-        geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), cfg.radius + 0.5);
-
-        const mat = track(new THREE.ShaderMaterial({
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            uniforms: {
-                uTime: { value: 0 },
-                uCollapse: { value: 0 },
-                uRadius: { value: cfg.radius },
-                uN: { value: cfg.n },
-                uM: { value: cfg.m },
-                uSpeed: { value: cfg.speed },
-                uAmp: { value: cfg.amp },
-            },
-            vertexShader: `
-                attribute float aAngle;
-                uniform float uTime;
-                uniform float uCollapse;
-                uniform float uRadius;
-                uniform float uN;
-                uniform float uM;
-                uniform float uSpeed;
-                uniform float uAmp;
-                varying float vWave;
-                void main() {
-                    float standing = sin(uN * aAngle - uSpeed * uTime) * cos(uM * uTime);
-                    float boost = 1.0 + uCollapse * 1.15;
-                    float r = uRadius + standing * uAmp * boost;
-                    float y = sin(uN * aAngle + uTime * uSpeed * 0.5) * uAmp * 0.65 * boost;
-                    vec3 p = vec3(cos(aAngle) * r, y, sin(aAngle) * r);
-                    vWave = abs(standing);
-                    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-                }
-            `,
-            fragmentShader: `
-                uniform float uCollapse;
-                varying float vWave;
-                void main() {
-                    vec3 silver = vec3(0.94, 0.94, 0.94);
-                    vec3 lime = vec3(0.80, 1.00, 0.00);
-                    vec3 col = mix(silver * 0.45, lime, smoothstep(0.18, 0.85, vWave));
-                    float alpha = 0.14 + vWave * (0.42 + uCollapse * 0.42);
-                    gl_FragColor = vec4(col, alpha);
-                }
-            `,
-        }));
-
-        const loop = new THREE.LineLoop(geo, mat);
-        loop.rotation.set(cfg.tiltX, cfg.tiltY, 0);
-        root.add(loop);
-        waveRings.push({ loop, mat, rotSpeed: cfg.rotSpeed });
-    }
-
-    // -------------------------------------------------------------------------
-    // LAYER 4: Entangled Qubit Pair (|ψ⟩ & |ψ̄⟩) + GPU Bell-State Phase Bridge
-    // -------------------------------------------------------------------------
-    const qubitRadius = 3.15;
-    const qubitOrbGeo = track(new THREE.SphereGeometry(0.085, 12, 12));
-    const qubitOrbMat = track(new THREE.MeshBasicMaterial({ color: 0xccff00 }));
-    const qubitHaloGeo = track(new THREE.PlaneGeometry(0.75, 0.75));
-    const qubitHaloMat = track(new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-            uCollapse: { value: 0 },
-        },
-        vertexShader: `
-            varying vec2 vUv;
-            void main() {
-                vUv = uv;
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }
-        `,
-        fragmentShader: `
-            uniform float uCollapse;
-            varying vec2 vUv;
-            void main() {
-                float d = length(vUv - vec2(0.5)) * 2.0;
-                if (d > 1.0) discard;
-                float g = exp(-d * d * 7.2);
-                vec3 col = mix(vec3(0.80, 1.00, 0.00), vec3(0.95, 0.98, 0.90), g * 0.5);
-                gl_FragColor = vec4(col, g * (0.65 + uCollapse * 0.35));
+                gl_FragColor = vec4(col, g * (0.14 + uBoost * 0.24));
             }
         `,
     }));
 
-    const qubitA = new THREE.Group();
-    const qubitB = new THREE.Group();
-    const haloA = new THREE.Mesh(qubitHaloGeo, qubitHaloMat);
-    const haloB = new THREE.Mesh(qubitHaloGeo, qubitHaloMat);
-    qubitA.add(new THREE.Mesh(qubitOrbGeo, qubitOrbMat), haloA);
-    qubitB.add(new THREE.Mesh(qubitOrbGeo, qubitOrbMat), haloB);
-    root.add(qubitA, qubitB);
+    const shaftGeo = track(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 8));
+    shaftGeo.translate(0, 0.28, 0);
+    const tipGeo = track(new THREE.ConeGeometry(0.062, 0.18, 10));
+    tipGeo.translate(0, 0.62, 0);
+    const tipOrbGeo = track(new THREE.SphereGeometry(0.052, 10, 10));
+    tipOrbGeo.translate(0, 0.72, 0);
 
-    // 2 counter-phased 64-vertex GPU sinusoidal entanglement lines
-    const bridgeSegs = 64;
-    const bridgeTs = new Float32Array(bridgeSegs);
-    const bridgeDummy = new Float32Array(bridgeSegs * 3);
-    for (let i = 0; i < bridgeSegs; i += 1) {
-        const t = i / (bridgeSegs - 1);
-        bridgeTs[i] = t;
-        bridgeDummy[i * 3] = (t * 2 - 1) * qubitRadius;
-    }
+    const arrowMat = track(new THREE.MeshBasicMaterial({ color: 0xccff00 }));
+    const poleGeo = track(new THREE.SphereGeometry(0.032, 8, 8));
+    const poleMat = track(new THREE.MeshBasicMaterial({ color: 0xf0f0f0, transparent: true, opacity: 0.65 }));
 
-    const bridgeGroup = new THREE.Group();
-    root.add(bridgeGroup);
-    const bridgeMats = [];
-
-    for (let s = 0; s < 2; s += 1) {
-        const bGeo = track(new THREE.BufferGeometry());
-        bGeo.setAttribute('position', new THREE.BufferAttribute(bridgeDummy, 3));
-        bGeo.setAttribute('aT', new THREE.BufferAttribute(bridgeTs, 1));
-        bGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), qubitRadius + 0.8);
-
-        const bMat = track(new THREE.ShaderMaterial({
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            uniforms: {
-                uTime: { value: 0 },
-                uCollapse: { value: 0 },
-                uSign: { value: s === 0 ? 1.0 : -1.0 },
-                uSpan: { value: qubitRadius },
-            },
-            vertexShader: `
-                attribute float aT;
-                uniform float uTime;
-                uniform float uCollapse;
-                uniform float uSign;
-                uniform float uSpan;
-                varying float vEnv;
-                void main() {
-                    float x = (aT * 2.0 - 1.0) * uSpan;
-                    float env = sin(aT * 3.14159);
-                    float freq = 5.0 * 3.14159;
-                    float amp = (0.24 + uCollapse * 0.28) * env;
-                    float y = sin(aT * freq - uTime * 3.2) * amp * uSign;
-                    float z = cos(aT * freq - uTime * 3.2) * amp * 0.45 * uSign;
-                    vEnv = env;
-                    gl_Position = projectionMatrix * modelViewMatrix * vec4(x, y, z, 1.0);
-                }
-            `,
-            fragmentShader: `
-                uniform float uCollapse;
-                varying float vEnv;
-                void main() {
-                    vec3 col = mix(vec3(0.94, 0.94, 0.94), vec3(0.80, 1.00, 0.00), 0.7 + uCollapse * 0.3);
-                    float alpha = (0.14 + uCollapse * 0.56) * (0.35 + 0.65 * vEnv);
-                    gl_FragColor = vec4(col, alpha);
-                }
-            `,
-        }));
-        bridgeMats.push(bMat);
-        bridgeGroup.add(new THREE.Line(bGeo, bMat));
-    }
-
-    // -------------------------------------------------------------------------
-    // LAYER 5: Expanding Quantum Interference Pulse Ring
-    // -------------------------------------------------------------------------
-    const pulseGeo = track(new THREE.RingGeometry(0.92, 1.0, 72));
-    const pulseMat = track(new THREE.ShaderMaterial({
+    const gateRingGeo = track(new THREE.RingGeometry(0.86, 1.0, 48));
+    const gateRingMat = track(new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
@@ -702,28 +392,330 @@ async function startThree() {
             varying vec2 vUv;
             void main() {
                 float r = length(vUv - vec2(0.5)) * 2.0;
-                float edge = smoothstep(0.91, 0.96, r) * smoothstep(1.0, 0.96, r);
-                vec3 col = mix(vec3(0.80, 1.00, 0.00), vec3(0.96, 0.98, 0.92), edge);
-                gl_FragColor = vec4(col, edge * uAlpha);
+                float edge = smoothstep(0.85, 0.94, r) * smoothstep(1.0, 0.94, r);
+                gl_FragColor = vec4(vec3(0.80, 1.00, 0.00), edge * uAlpha);
             }
         `,
     }));
-    const pulseRing = new THREE.Mesh(pulseGeo, pulseMat);
-    pulseRing.visible = false;
-    scene.add(pulseRing);
 
-    const raycaster = new THREE.Raycaster();
-    const ptrNdc = new THREE.Vector2();
-    const ptrPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const qubits = qubitCoords.map((pos, idx) => {
+        const group = new THREE.Group();
+        group.position.copy(pos);
+
+        const wire = new THREE.LineSegments(sharedWireGeo, sharedWireMat);
+        const shell = new THREE.Mesh(sharedShellGeo, sharedShellMat);
+        const glow = new THREE.Mesh(sharedGlowGeo, sharedGlowMat);
+        const pulseRing = new THREE.Mesh(gateRingGeo, gateRingMat);
+
+        const northPole = new THREE.Mesh(poleGeo, poleMat);
+        northPole.position.set(0, blochR, 0);
+        const southPole = new THREE.Mesh(poleGeo, poleMat);
+        southPole.position.set(0, -blochR, 0);
+
+        const arrowGroup = new THREE.Group();
+        arrowGroup.add(
+            new THREE.Mesh(shaftGeo, arrowMat),
+            new THREE.Mesh(tipGeo, arrowMat),
+            new THREE.Mesh(tipOrbGeo, arrowMat),
+        );
+
+        group.add(glow, shell, wire, northPole, southPole, arrowGroup, pulseRing);
+        root.add(group);
+
+        return {
+            idx,
+            group,
+            glow,
+            pulseRing,
+            arrowGroup,
+            theta: Math.PI / 2,
+            phi: idx * 0.65,
+        };
+    });
+
+    // -------------------------------------------------------------------------
+    // 2. Quantum Circuit Bus & 3 GPU Sinusoidal Entanglement Phase Bridges
+    // -------------------------------------------------------------------------
+    const busPts = [];
+    const busSegs = 96;
+    for (let i = 0; i <= busSegs; i += 1) {
+        const a = (i / busSegs) * Math.PI * 2;
+        busPts.push(new THREE.Vector3(Math.cos(a) * 3.45, Math.sin(a) * 0.35 + 0.55, Math.sin(a) * 2.65));
+    }
+    const busGeo = track(new THREE.BufferGeometry().setFromPoints(busPts));
+    const busMat = track(new THREE.LineBasicMaterial({
+        color: 0xf0f0f0,
+        transparent: true,
+        opacity: 0.14,
+    }));
+    const circuitBus = new THREE.Line(busGeo, busMat);
+    root.add(circuitBus);
+
+    const pairs = [[0, 1], [1, 2], [0, 2]];
+    const bridgeSegs = 48;
+    const bridgeDummy = new Float32Array(bridgeSegs * 3);
+    const bridgeTs = new Float32Array(bridgeSegs);
+    for (let i = 0; i < bridgeSegs; i += 1) {
+        const t = i / (bridgeSegs - 1);
+        bridgeTs[i] = t;
+        bridgeDummy[i * 3] = t;
+    }
+
+    const chordMat = track(new THREE.LineBasicMaterial({
+        color: 0xf0f0f0,
+        transparent: true,
+        opacity: 0.18,
+    }));
+
     const xAxis = new THREE.Vector3(1, 0, 0);
-    const dirNorm = new THREE.Vector3();
+    const upAxis = new THREE.Vector3(0, 1, 0);
+    const tmpVec = new THREE.Vector3();
+    const tmpMid = new THREE.Vector3();
+
+    const bridges = [];
+    for (const [aIdx, bIdx] of pairs) {
+        const pA = qubitCoords[aIdx];
+        const pB = qubitCoords[bIdx];
+        const chordGeo = track(new THREE.BufferGeometry().setFromPoints([pA, pB]));
+        root.add(new THREE.Line(chordGeo, chordMat));
+
+        const dist = pA.distanceTo(pB);
+        tmpVec.subVectors(pB, pA).normalize();
+        tmpMid.copy(pA);
+
+        for (let s = 0; s < 2; s += 1) {
+            const bGeo = track(new THREE.BufferGeometry());
+            bGeo.setAttribute('position', new THREE.BufferAttribute(bridgeDummy, 3));
+            bGeo.setAttribute('aT', new THREE.BufferAttribute(bridgeTs, 1));
+            bGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0.5, 0, 0), 1.0);
+
+            const bMat = track(new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uStrength: { value: 0.2 },
+                    uSign: { value: s === 0 ? 1.0 : -1.0 },
+                    uSpan: { value: dist },
+                },
+                vertexShader: `
+                    attribute float aT;
+                    uniform float uTime;
+                    uniform float uStrength;
+                    uniform float uSign;
+                    uniform float uSpan;
+                    varying float vEnv;
+                    void main() {
+                        float env = sin(aT * 3.14159);
+                        float x = aT * uSpan;
+                        float freq = 5.0 * 3.14159;
+                        float amp = (0.12 + uStrength * 0.22) * env;
+                        float y = sin(aT * freq - uTime * 3.6) * amp * uSign;
+                        float z = cos(aT * freq - uTime * 3.6) * amp * 0.45 * uSign;
+                        vEnv = env;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(x, y, z, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uStrength;
+                    varying float vEnv;
+                    void main() {
+                        vec3 col = mix(vec3(0.94, 0.94, 0.94), vec3(0.80, 1.00, 0.00), clamp(uStrength * 1.1, 0.0, 1.0));
+                        float alpha = (0.08 + uStrength * 0.72) * (0.35 + 0.65 * vEnv);
+                        gl_FragColor = vec4(col, alpha);
+                    }
+                `,
+            }));
+
+            const line = new THREE.Line(bGeo, bMat);
+            line.position.copy(tmpMid);
+            line.quaternion.setFromUnitVectors(xAxis, tmpVec);
+            root.add(line);
+            bridges.push(bMat);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. 8-State 3D Amplitude Histogram Arc (|000⟩ .. |111⟩)
+    // -------------------------------------------------------------------------
+    const barBaseY = -2.18;
+    const barGeo = track(new THREE.BoxGeometry(0.28, 1.0, 0.14));
+    barGeo.translate(0, 0.5, 0);
+    const capGeo = track(new THREE.BoxGeometry(0.30, 0.036, 0.16));
+
+    const barBaselinePts = [];
+    const bars = [];
+    const currentProbs = new Float32Array(8);
+    const targetProbs = new Float32Array(8);
+    computeTargetProbs(stageIndex, targetProbs);
+    currentProbs.set(targetProbs);
+
+    const colDim = new THREE.Color(0x282d26);
+    const colLime = new THREE.Color(0xccff00);
+    const colSilver = new THREE.Color(0xf0f0f0);
+
+    for (let i = 0; i < 8; i += 1) {
+        const t = i / 7;
+        const x = (t * 2 - 1) * 2.45;
+        const z = 0.55 + Math.sin(t * Math.PI) * 0.48;
+        barBaselinePts.push(new THREE.Vector3(x, barBaseY, z));
+
+        const mat = track(new THREE.MeshBasicMaterial({
+            color: colDim.clone(),
+            transparent: true,
+            opacity: 0.9,
+        }));
+        const capMat = track(new THREE.MeshBasicMaterial({
+            color: colSilver.clone(),
+            transparent: true,
+            opacity: 0.65,
+        }));
+
+        const mesh = new THREE.Mesh(barGeo, mat);
+        mesh.position.set(x, barBaseY, z);
+        const cap = new THREE.Mesh(capGeo, capMat);
+        cap.position.set(x, barBaseY + 0.25, z);
+        root.add(mesh, cap);
+        bars.push({ mesh, mat, cap, capMat });
+    }
+
+    const baseLineGeo = track(new THREE.BufferGeometry().setFromPoints(barBaselinePts));
+    const baseLineMat = track(new THREE.LineBasicMaterial({
+        color: 0xf0f0f0,
+        transparent: true,
+        opacity: 0.3,
+    }));
+    root.add(new THREE.Line(baseLineGeo, baseLineMat));
+
+    // -------------------------------------------------------------------------
+    // 4. GPU Quantum Flux & Superposition Particles (1,100 desktop / 650 mobile)
+    // -------------------------------------------------------------------------
+    const pCount = isMobile ? 650 : 1100;
+    const pPos = new Float32Array(pCount * 3);
+    const pSeed = new Float32Array(pCount * 4);
+    const pMeta = new Float32Array(pCount * 3); // x: mode(0=qubit,1=bus), y: owner/phase, z: size
+
+    for (let i = 0; i < pCount; i += 1) {
+        const isBus = i >= Math.floor(pCount * 0.56);
+        pMeta[i * 3] = isBus ? 1.0 : 0.0;
+        pMeta[i * 3 + 2] = isBus ? (1.6 + Math.random() * 2.2) : (1.5 + Math.random() * 2.4);
+
+        if (!isBus) {
+            const owner = i % 3;
+            pMeta[i * 3 + 1] = owner;
+            pSeed[i * 4] = Math.random() * Math.PI * 2;
+            pSeed[i * 4 + 1] = Math.random() * 2 - 1;
+            pSeed[i * 4 + 2] = 0.68 + Math.random() * 0.58;
+            pSeed[i * 4 + 3] = (0.45 + Math.random() * 0.85) * (Math.random() < 0.5 ? 1 : -1);
+            pPos[i * 3] = qubitCoords[owner].x;
+            pPos[i * 3 + 1] = qubitCoords[owner].y;
+            pPos[i * 3 + 2] = qubitCoords[owner].z;
+        } else {
+            pMeta[i * 3 + 1] = Math.random() * Math.PI * 2;
+            pSeed[i * 4] = Math.random() * Math.PI * 2;
+            pSeed[i * 4 + 1] = (Math.random() - 0.5) * 0.45;
+            pSeed[i * 4 + 2] = (Math.random() - 0.5) * 0.36;
+            pSeed[i * 4 + 3] = 0.14 + Math.random() * 0.28;
+            pPos[i * 3] = Math.cos(pSeed[i * 4]) * 3.45;
+            pPos[i * 3 + 1] = 0.55;
+            pPos[i * 3 + 2] = Math.sin(pSeed[i * 4]) * 2.65;
+        }
+    }
+
+    const pGeo = track(new THREE.BufferGeometry());
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute('aSeed', new THREE.BufferAttribute(pSeed, 4));
+    pGeo.setAttribute('aMeta', new THREE.BufferAttribute(pMeta, 3));
+    pGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), 5.0);
+
+    const pMat = track(new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+            uTime: { value: 0 },
+            uPixelRatio: { value: maxDpr },
+            uQ0: { value: qubitCoords[0] },
+            uQ1: { value: qubitCoords[1] },
+            uQ2: { value: qubitCoords[2] },
+            uBits: { value: new THREE.Vector3(1, 0, 1) },
+            uEntangle: { value: 0 },
+            uInterfere: { value: 0 },
+            uCollapse: { value: 0 },
+            uPulse: { value: 0 },
+        },
+        vertexShader: `
+            attribute vec4 aSeed;
+            attribute vec3 aMeta;
+            uniform float uTime;
+            uniform float uPixelRatio;
+            uniform vec3 uQ0;
+            uniform vec3 uQ1;
+            uniform vec3 uQ2;
+            uniform vec3 uBits;
+            uniform float uEntangle;
+            uniform float uInterfere;
+            uniform float uCollapse;
+            uniform float uPulse;
+            varying float vAlpha;
+            varying float vLime;
+
+            void main() {
+                vec3 p;
+                float hot = 0.35;
+                if (aMeta.x < 0.5) {
+                    // Probability cloud orbiting its assigned qubit Bloch sphere
+                    vec3 center = aMeta.y < 0.5 ? uQ0 : (aMeta.y < 1.5 ? uQ1 : uQ2);
+                    float bit = aMeta.y < 0.5 ? uBits.x : (aMeta.y < 1.5 ? uBits.y : uBits.z);
+                    float ang = aSeed.x + uTime * aSeed.w * (1.0 + uEntangle * 0.85);
+                    float r = aSeed.z * (1.0 - uCollapse * 0.58 + uPulse * 0.16);
+                    float yWave = aSeed.y * (0.95 - uEntangle * 0.55 - uCollapse * 0.72);
+                    float poleY = mix(0.76, -0.76, bit);
+                    vec3 cloudOff = vec3(cos(ang) * r, yWave, sin(ang) * r);
+                    vec3 poleOff = vec3(cos(ang) * 0.22, poleY + yWave * 0.18, sin(ang) * 0.22);
+                    p = center + mix(cloudOff, poleOff, uCollapse * 0.86);
+                    hot = clamp(0.35 + uEntangle * 0.35 + uCollapse * 0.65 + uPulse * 0.4, 0.0, 1.0);
+                } else {
+                    // Quantum circuit interference stream
+                    float a = aSeed.x + uTime * aSeed.w * (1.0 + uInterfere * 0.7);
+                    float rx = 3.45 + aSeed.y;
+                    float rz = 2.65 + aSeed.z;
+                    float wave = sin(a * 6.0 - uTime * 2.4) * (0.14 + uInterfere * 0.48);
+                    p = vec3(cos(a) * rx, 0.55 + sin(a) * 0.35 + wave, sin(a) * rz);
+                    float crest = abs(sin(a * 3.0 - uTime * 1.2));
+                    hot = clamp(0.25 + uInterfere * crest * 0.95 + uPulse * 0.35, 0.0, 1.0);
+                }
+
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                float depth = max(-mv.z, 1.0);
+                gl_PointSize = aMeta.z * uPixelRatio * (1.0 + uPulse * 0.35 + uCollapse * 0.25) * (20.0 / depth);
+                gl_Position = projectionMatrix * mv;
+                vAlpha = clamp(0.45 + hot * 0.42 - uCollapse * aMeta.x * 0.22, 0.0, 1.0);
+                vLime = hot;
+            }
+        `,
+        fragmentShader: `
+            varying float vAlpha;
+            varying float vLime;
+            void main() {
+                float d = length(gl_PointCoord - vec2(0.5));
+                if (d > 0.5) discard;
+                float glow = exp(-d * d * 26.0) + 0.34 * exp(-d * d * 5.5);
+                vec3 col = mix(vec3(0.94, 0.94, 0.94), vec3(0.80, 1.00, 0.00), vLime);
+                gl_FragColor = vec4(col * glow, glow * vAlpha);
+            }
+        `,
+    }));
+    const particles = new THREE.Points(pGeo, pMat);
+    root.add(particles);
 
     function resize() {
         const w = window.innerWidth;
         const h = window.innerHeight;
         const pr = Math.min(window.devicePixelRatio || 1, 1.5);
         camera.aspect = w / h;
-        baseCamDist = w < 640 ? 8.2 : 6.7;
+        baseCamDist = w < 640 ? 9.6 : 7.1;
         camera.updateProjectionMatrix();
         renderer.setPixelRatio(pr);
         renderer.setSize(w, h);
@@ -737,24 +729,34 @@ async function startThree() {
     let rafId = 0;
     let disposed = false;
 
+    let entangleBlend = 0;
+    let interfereBlend = 0;
+    let collapseBlend = 0;
+
     function renderFrame(dt) {
-        // State morph & collapse always respond smoothly even if paused
-        if (morphProgress < 1.0) {
-            morphProgress = Math.min(1.0, morphProgress + dt * 1.15);
-        }
-        const decayDt = paused ? dt * (collapseEnergy > 0.004 || pulseRadius > 0 ? 1 : 0) : dt;
         if (!paused) {
             simTime += dt;
-        }
-        if (collapseEnergy > 0.001) {
-            collapseEnergy = Math.max(0, collapseEnergy - decayDt * 0.68);
-        }
-        if (pulseRadius > 0) {
-            pulseRadius += decayDt * 6.8;
-            if (pulseRadius > 8.5) pulseRadius = -1;
+            stageTimer += dt;
+            if (stageTimer >= STAGE_DURATION) {
+                enterStage(stageIndex + 1, false);
+            }
         }
 
-        // Smooth camera orbit + gentle pointer parallax
+        // Gate pulse ring decays even when paused for responsive buttons
+        const pulseDt = paused ? dt * (pulseEnergy > 0.005 || pulseRadius > 0 ? 1 : 0) : dt;
+        if (pulseEnergy > 0.001) pulseEnergy = Math.max(0, pulseEnergy - pulseDt * 1.15);
+        if (pulseRadius > 0) {
+            pulseRadius += pulseDt * 2.2;
+            if (pulseRadius > 1.75) pulseRadius = 0;
+        }
+
+        // Smooth stage factor blending (also progresses cleanly when user clicks Next Gate / Measure while paused)
+        const lerpRate = Math.min(1, dt * 3.6);
+        entangleBlend += ((stageIndex === 1 ? 1 : 0) - entangleBlend) * lerpRate;
+        interfereBlend += ((stageIndex === 2 ? 1 : 0) - interfereBlend) * lerpRate;
+        collapseBlend += ((stageIndex === 3 ? 1 : 0) - collapseBlend) * lerpRate;
+
+        // Smooth camera orbit + subtle pointer parallax
         pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4.2);
         pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4.2);
 
@@ -762,90 +764,118 @@ async function startThree() {
             orbit.velYaw *= Math.pow(0.06, dt);
             orbit.velPitch *= Math.pow(0.06, dt);
             orbit.yaw += orbit.velYaw;
-            orbit.pitch = Math.max(-1.12, Math.min(1.12, orbit.pitch + orbit.velPitch));
+            orbit.pitch = Math.max(-0.92, Math.min(0.92, orbit.pitch + orbit.velPitch));
             if (!paused) {
-                orbit.yaw += dt * 0.055;
+                orbit.yaw += dt * 0.04;
             }
         } else {
             orbit.velYaw *= 0.6;
             orbit.velPitch *= 0.6;
         }
 
-        const viewYaw = orbit.yaw + pointer.x * 0.2;
-        const viewPitch = orbit.pitch - pointer.y * 0.14;
+        const viewYaw = orbit.yaw + pointer.x * 0.16;
+        const viewPitch = orbit.pitch - pointer.y * 0.1;
         camera.position.set(
             Math.sin(viewYaw) * Math.cos(viewPitch) * baseCamDist,
-            Math.sin(viewPitch) * baseCamDist,
+            Math.sin(viewPitch) * baseCamDist + 0.18,
             Math.cos(viewYaw) * Math.cos(viewPitch) * baseCamDist,
         );
-        camera.lookAt(0, 0, 0);
+        camera.lookAt(0, 0.05, 0);
 
-        // Project pointer to camera-facing plane for subtle quantum ripple
-        ptrNdc.set(pointer.x, -pointer.y);
-        ptrPlane.normal.copy(camera.position).normalize();
-        ptrPlane.constant = 0;
-        raycaster.setFromCamera(ptrNdc, camera);
-        raycaster.ray.intersectPlane(ptrPlane, pointerWorld);
+        // Update 3 Bloch spheres & state vector arrows
+        const bits = currentBits();
+        const winIdx = currentBitIndex();
+        for (let i = 0; i < qubits.length; i += 1) {
+            const q = qubits[i];
+            let targetTheta = Math.PI / 2;
+            let targetPhi = simTime * 1.45 + i * 0.7;
 
-        // Rotate Bloch armillary, core & standing-wave rings
-        armillary.rotation.y = simTime * 0.07;
-        coreMesh.rotation.y = -simTime * 0.12;
-        coreGlowBillboard.quaternion.copy(camera.quaternion);
-        for (const r of waveRings) {
-            r.loop.rotation.y += (paused ? 0 : dt) * r.rotSpeed;
-            r.mat.uniforms.uTime.value = simTime;
-            r.mat.uniforms.uCollapse.value = collapseEnergy;
+            if (stageIndex === 0) {
+                targetTheta = Math.PI / 2;
+                targetPhi = simTime * 1.55 + i * 0.85;
+            } else if (stageIndex === 1) {
+                targetTheta = Math.PI / 2;
+                targetPhi = simTime * 2.15;
+            } else if (stageIndex === 2) {
+                targetTheta = bits[i] === 1 ? Math.PI * 0.68 : Math.PI * 0.32;
+                targetPhi = simTime * 1.9 + (i % 2 === 0 ? 0 : Math.PI * 0.5);
+            } else {
+                targetTheta = bits[i] === 1 ? Math.PI : 0.0;
+                targetPhi = q.phi;
+            }
+
+            q.theta += (targetTheta - q.theta) * Math.min(1, dt * 4.5);
+            const dPhi = targetPhi - q.phi;
+            q.phi += dPhi * Math.min(1, dt * 4.2);
+
+            const sx = Math.sin(q.theta) * Math.cos(q.phi);
+            const sy = Math.cos(q.theta);
+            const sz = Math.sin(q.theta) * Math.sin(q.phi);
+            tmpVec.set(sx, sy, sz).normalize();
+            q.arrowGroup.quaternion.setFromUnitVectors(upAxis, tmpVec);
+
+            q.glow.quaternion.copy(camera.quaternion);
+            q.pulseRing.quaternion.copy(camera.quaternion);
+            if (pulseRadius > 0) {
+                q.pulseRing.visible = true;
+                q.pulseRing.scale.setScalar(0.8 + pulseRadius * 0.95);
+            } else {
+                q.pulseRing.visible = false;
+            }
         }
 
-        // Orbit entangled qubit pair + align Bell-state bridge along their axis
-        const qAng = simTime * 0.36;
-        const qTilt = 0.42;
-        const qx = Math.cos(qAng) * qubitRadius;
-        const qy = Math.sin(qAng) * Math.sin(qTilt) * qubitRadius;
-        const qz = Math.sin(qAng) * Math.cos(qTilt) * qubitRadius;
-        qubitA.position.set(qx, qy, qz);
-        qubitB.position.set(-qx, -qy, -qz);
-        haloA.quaternion.copy(camera.quaternion);
-        haloB.quaternion.copy(camera.quaternion);
+        sharedShellMat.uniforms.uLimeMix.value = 0.25 + entangleBlend * 0.45 + interfereBlend * 0.35 + collapseBlend * 0.55;
+        sharedGlowMat.uniforms.uBoost.value = pulseEnergy * 0.9 + collapseBlend * 0.55;
+        gateRingMat.uniforms.uAlpha.value = pulseRadius > 0 ? Math.max(0, (1 - pulseRadius / 1.75) * pulseEnergy * 0.9) : 0;
 
-        dirNorm.copy(qubitA.position).normalize();
-        bridgeGroup.quaternion.setFromUnitVectors(xAxis, dirNorm);
-        for (const bm of bridgeMats) {
+        // Entanglement bridges
+        const bridgeStrength = Math.max(0.08, entangleBlend * 0.95 + interfereBlend * 0.65 + pulseEnergy * 0.28 - collapseBlend * 0.4);
+        for (const bm of bridges) {
             bm.uniforms.uTime.value = simTime;
-            bm.uniforms.uCollapse.value = collapseEnergy;
+            bm.uniforms.uStrength.value = Math.max(0.04, bridgeStrength);
         }
 
-        // Expanding interference pulse ring
-        if (pulseRadius > 0) {
-            const norm = (pulseRadius - 1.1) / 7.4;
-            pulseRing.visible = true;
-            pulseRing.scale.setScalar(pulseRadius);
-            pulseRing.quaternion.copy(camera.quaternion);
-            pulseMat.uniforms.uAlpha.value = Math.max(0, (1 - norm) * 0.78);
-        } else {
-            pulseRing.visible = false;
-            pulseMat.uniforms.uAlpha.value = 0;
+        // Update 8-state amplitude histogram bars
+        computeTargetProbs(stageIndex, targetProbs);
+        for (let i = 0; i < 8; i += 1) {
+            currentProbs[i] += (targetProbs[i] - currentProbs[i]) * Math.min(1, dt * 5.2);
+            const p = currentProbs[i];
+            const h = 0.05 + Math.pow(Math.max(0, p), 0.72) * 1.05;
+            const b = bars[i];
+            b.mesh.scale.y = h;
+            b.cap.position.y = barBaseY + h + 0.02;
+
+            const emphasis = stageIndex === 3 ? (i === winIdx ? 1.0 : 0.05) : Math.min(1, p * 1.45);
+            b.mat.color.copy(colDim).lerp(colLime, emphasis * 0.9);
+            b.mat.opacity = 0.42 + emphasis * 0.56;
+            b.capMat.color.copy(colSilver).lerp(colLime, emphasis);
+            b.capMat.opacity = 0.25 + emphasis * 0.75;
         }
 
-        // Update GPU uniforms
+        // GPU particle uniforms
         pMat.uniforms.uTime.value = simTime;
-        pMat.uniforms.uStateA.value = stateFrom;
-        pMat.uniforms.uStateB.value = stateTo;
-        pMat.uniforms.uMorph.value = morphProgress;
-        pMat.uniforms.uCollapse.value = collapseEnergy;
-        pMat.uniforms.uPointer.value.copy(pointerWorld);
-
-        coreMat.uniforms.uTime.value = simTime;
-        coreMat.uniforms.uCollapse.value = collapseEnergy;
-        glowMat.uniforms.uCollapse.value = collapseEnergy;
-        qubitHaloMat.uniforms.uCollapse.value = collapseEnergy;
-        armillaryMat.opacity = 0.16 + collapseEnergy * 0.22;
+        pMat.uniforms.uBits.value.set(bits[0], bits[1], bits[2]);
+        pMat.uniforms.uEntangle.value = entangleBlend;
+        pMat.uniforms.uInterfere.value = interfereBlend;
+        pMat.uniforms.uCollapse.value = collapseBlend;
+        pMat.uniforms.uPulse.value = pulseEnergy;
 
         renderer.render(scene, camera);
     }
 
     function needsAnimation() {
-        return !paused || morphProgress < 1.0 || collapseEnergy > 0.004 || pulseRadius > 0
+        let barsSettling = false;
+        for (let i = 0; i < 8; i += 1) {
+            if (Math.abs(currentProbs[i] - targetProbs[i]) > 0.004) {
+                barsSettling = true;
+                break;
+            }
+        }
+        const settling = barsSettling || pulseEnergy > 0.005 || pulseRadius > 0
+            || Math.abs((stageIndex === 1 ? 1 : 0) - entangleBlend) > 0.01
+            || Math.abs((stageIndex === 2 ? 1 : 0) - interfereBlend) > 0.01
+            || Math.abs((stageIndex === 3 ? 1 : 0) - collapseBlend) > 0.01;
+        return !paused || settling
             || Math.abs(orbit.velYaw) > 0.0001 || Math.abs(orbit.velPitch) > 0.0001 || orbit.dragging;
     }
 
@@ -880,7 +910,7 @@ async function startThree() {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    const onPageHide = () => {
+    window.addEventListener('pagehide', () => {
         disposed = true;
         if (rafId) {
             cancelAnimationFrame(rafId);
@@ -892,10 +922,10 @@ async function startThree() {
             if (item && typeof item.dispose === 'function') item.dispose();
         }
         renderer.dispose();
-    };
-    window.addEventListener('pagehide', onPageHide, { once: true });
+    }, { once: true });
 
     // Initial composed frame
+    fireGatePulse(0.65);
     renderFrame(0.016);
     if (!paused) {
         wakeLoop();
@@ -917,52 +947,62 @@ function startFallback2d() {
     window.addEventListener('resize', resize);
     resize();
 
-    const pts = Array.from({ length: 120 }, (_, i) => ({
-        a: (i / 120) * Math.PI * 2,
-        r: 0.18 + Math.random() * 0.28,
-        s: 0.004 + Math.random() * 0.006,
-        sz: 1 + Math.random() * 2,
-    }));
-
     function draw() {
         rafId = 0;
         if (document.hidden) return;
-        if (!paused) t += 0.015;
-        if (collapseEnergy > 0.001) collapseEnergy = Math.max(0, collapseEnergy - 0.025);
+        if (!paused) {
+            t += 0.02;
+            stageTimer += 0.016;
+            if (stageTimer >= STAGE_DURATION) enterStage(stageIndex + 1, false);
+        }
 
         ctx.fillStyle = '#0a0a0a';
         ctx.fillRect(0, 0, w, h);
 
         const cx = w / 2;
         const cy = h / 2;
-        const baseR = Math.min(w, h) * 0.26;
+        const spread = Math.min(w * 0.28, 260);
+        const nodes = [
+            [cx - spread, cy - 20],
+            [cx, cy - Math.min(h * 0.28, 175)],
+            [cx + spread, cy - 20],
+        ];
+        const bits = currentBits();
 
-        for (let i = 0; i < 3; i += 1) {
-            const n = 3 + i * 2;
+        ctx.strokeStyle = stageIndex === 1 || stageIndex === 2 ? 'rgba(204,255,0,0.45)' : 'rgba(240,240,240,0.18)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(nodes[0][0], nodes[0][1]);
+        ctx.lineTo(nodes[1][0], nodes[1][1]);
+        ctx.lineTo(nodes[2][0], nodes[2][1]);
+        ctx.stroke();
+
+        nodes.forEach(([nx, ny], i) => {
+            const r = Math.min(w, h) * 0.08;
             ctx.beginPath();
-            for (let s = 0; s <= 120; s += 1) {
-                const a = (s / 120) * Math.PI * 2;
-                const r = baseR * (0.95 + i * 0.18) + Math.sin(n * a + t * (i % 2 ? -1 : 1)) * 14;
-                const x = cx + Math.cos(a) * r;
-                const y = cy + Math.sin(a) * r * (0.5 + i * 0.16);
-                if (s === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
-            }
-            ctx.closePath();
-            ctx.strokeStyle = i === 1 ? 'rgba(240,240,240,0.22)' : `rgba(204,255,0,${0.28 + collapseEnergy * 0.35})`;
-            ctx.lineWidth = 1.2;
+            ctx.arc(nx, ny, r, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(240,240,240,0.32)';
             ctx.stroke();
-        }
 
-        for (const p of pts) {
-            if (!paused) p.a += p.s;
-            const pr = baseR * (stateTo === 2 ? 0.85 : 1.0) * (1 - collapseEnergy * 0.25);
-            const px = cx + Math.cos(p.a) * pr * (0.6 + p.r * 1.8);
-            const py = cy + Math.sin(p.a * (stateTo === 1 ? 2 : 1)) * pr * 0.72;
-            ctx.fillStyle = 'rgba(204,255,0,0.52)';
+            const ang = stageIndex === 3 ? (bits[i] ? Math.PI / 2 : -Math.PI / 2) : t * 1.4 + i;
             ctx.beginPath();
-            ctx.arc(px, py, p.sz, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(nx, ny);
+            ctx.lineTo(nx + Math.cos(ang) * r * 0.85, ny + Math.sin(ang) * r * 0.85);
+            ctx.strokeStyle = '#ccff00';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        });
+
+        const probs = new Float32Array(8);
+        computeTargetProbs(stageIndex, probs);
+        const barW = Math.min(w * 0.055, 36);
+        const gap = 8;
+        const startX = cx - (8 * barW + 7 * gap) / 2;
+        const baseY = h - 78;
+        for (let i = 0; i < 8; i += 1) {
+            const bh = 6 + probs[i] * 64;
+            ctx.fillStyle = probs[i] > 0.25 ? '#ccff00' : 'rgba(240,240,240,0.28)';
+            ctx.fillRect(startX + i * (barW + gap), baseY - bh, barW, bh);
         }
 
         rafId = requestAnimationFrame(draw);
